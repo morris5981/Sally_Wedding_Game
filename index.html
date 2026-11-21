@@ -56,9 +56,13 @@
         background-color: #ffffff !important;
         border-color: #e2c7b2 !important;
       }
-      .guest-option:hover,
-      .guest-option:active {
-        background-color: #fbf4ee !important;
+      @media (hover: hover) {
+        .guest-option:hover {
+          background-color: #fbf4ee !important;
+        }
+      }
+      #guest-options-container.guest-options-reset .guest-option:hover {
+        background-color: #ffffff !important;
       }
       .guest-option-badge {
         background-color: #fbf4ee !important;
@@ -2287,6 +2291,23 @@
         await updateGuestUI();
       };
 
+      const guestOptionsContainer = document.getElementById(
+        "guest-options-container",
+      );
+      const clearGuestOptionHoverReset = (event) => {
+        if (event.pointerType === "mouse") {
+          guestOptionsContainer.classList.remove("guest-options-reset");
+        }
+      };
+      guestOptionsContainer.addEventListener(
+        "pointermove",
+        clearGuestOptionHoverReset,
+      );
+      guestOptionsContainer.addEventListener(
+        "pointerdown",
+        clearGuestOptionHoverReset,
+      );
+
       // 核心安全狀態機：包含自動重連、去中心化算分、以及毫秒級題目切換同步！
       async function updateGuestUI() {
         const loginSec = document.getElementById("guest-login");
@@ -2345,6 +2366,7 @@
             lastActiveQuestionIdx = gameState.currentQuestionIdx;
             myCurrentAnswer = -1; // 解鎖本機選擇
             lastRoundScore = 0;
+            guestOptionsContainer.classList.add("guest-options-reset");
           }
           // 本地與雲端重置同步確認
           if (myInfo && myInfo.currentAnswer === -1) {
