@@ -1371,6 +1371,8 @@
           }
           await credential.user.getIdToken(true);
 
+          await ensureGameStateExists();
+
           const sessionId =
             globalThis.crypto?.randomUUID?.() ||
             `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -1545,13 +1547,11 @@
           (docSnap) => {
             if (docSnap.exists()) {
               syncStateWithCloud(docSnap.data());
-            } else {
-              resetCloudState();
             }
           },
           (error) => {
             console.error("資料庫同步失敗，請檢查規則配置:", error);
-            updateDbBadge(false, "權限錯誤，改用本地單機");
+            updateDbBadge(false, "雲端同步失敗，請檢查網路或權限");
           },
         );
       }
@@ -1567,9 +1567,8 @@
         syncTimerBar();
       }
 
-      async function resetCloudState() {
-        isRevealingAnswer = false;
-        const initialState = {
+      function createInitialGameState() {
+        return {
           currentStep: "lobby",
           currentQuestionIdx: 0,
           activeQuestion: null,
@@ -1578,7 +1577,11 @@
           players: {}, // 使用 Map 去除陣列覆蓋衝突
           lastUpdated: Date.now(),
         };
+      }
 
+      async function resetCloudState() {
+        isRevealingAnswer = false;
+        const initialState = createInitialGameState();
         if (!isFirebaseConnected || !db || !currentUser) {
           gameState = initialState;
           updateMasterUI();
@@ -1600,6 +1603,24 @@
         } catch (e) {
           console.error("初始化資料庫狀態失敗:", e);
         }
+      }
+
+      async function ensureGameStateExists() {
+        const gameRef = doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "game_state",
+          "current",
+        );
+        await runTransaction(db, async (transaction) => {
+          const gameSnapshot = await transaction.get(gameRef);
+          if (!gameSnapshot.exists()) {
+            transaction.set(gameRef, createInitialGameState());
+          }
+        });
       }
 
       async function updateCloudState(updates) {
@@ -1764,7 +1785,8 @@
           correctLevel: QRCode.CorrectLevel.H,
         });
 
-        document.getElementById("btn-start-game").onclick = () => {
+        const startButton = document.getElementById("btn-start-game");
+        startButton.onclick = async () => {
           // 安全檢查：若題庫未成功讀取，絕不啟動
           if (!isQuestionsLoaded || localQuestions.length === 0) {
             showCustomAlert(
@@ -1782,13 +1804,28 @@
           }
           const endTime = Date.now() + WEDDING_CONFIG.countdownSeconds * 1000;
           isRevealingAnswer = false;
-          updateCloudState({
-            currentStep: "quiz",
-            currentQuestionIdx: 0,
-            activeQuestion: getQuestionForSync(localQuestions[0]),
-            showAnswer: false,
-            timerEndTime: endTime,
-          });
+          startButton.disabled = true;
+          const originalButtonContent = startButton.innerHTML;
+          startButton.innerHTML =
+            '<i class="fa-solid fa-spinner fa-spin mr-2"></i>同步題目中…';
+          try {
+            const saved = await updateCloudState({
+              currentStep: "quiz",
+              currentQuestionIdx: 0,
+              activeQuestion: getQuestionForSync(localQuestions[0]),
+              showAnswer: false,
+              timerEndTime: endTime,
+            });
+            if (!saved) {
+              showCustomAlert(
+                "題目無法同步到雲端，客人手機不會收到題目。請確認主控網路連線後再試一次。",
+                "⚠️ 題目同步失敗",
+              );
+            }
+          } finally {
+            startButton.disabled = false;
+            startButton.innerHTML = originalButtonContent;
+          }
         };
 
         document.getElementById("btn-show-answer").onclick =
@@ -1810,7 +1847,7 @@
               };
             });
 
-            await updateCloudState({
+            const saved = await updateCloudState({
               currentStep: "quiz",
               currentQuestionIdx: nextIdx,
               activeQuestion: getQuestionForSync(localQuestions[nextIdx]),
@@ -1818,6 +1855,12 @@
               timerEndTime: endTime,
               players: resetPlayers,
             });
+            if (!saved) {
+              showCustomAlert(
+                "下一題無法同步到雲端，客人手機不會收到新題目。請確認主控網路連線後再試一次。",
+                "⚠️ 題目同步失敗",
+              );
+            }
           }
         };
 
@@ -2543,7 +2586,10 @@
       }
 
       // ================= 整合式安全啟動器 =================
+      let appStarted = false;
       async function startApp() {
+        if (appStarted) return;
+        appStarted = true;
         setInterval(createSakura, 350);
         determineRole();
         await loadQuestions();
@@ -2557,7 +2603,6 @@
         startApp();
       } else {
         window.addEventListener("DOMContentLoaded", startApp);
-        window.addEventListener("load", startApp);
       }
     </script>
   </body>
