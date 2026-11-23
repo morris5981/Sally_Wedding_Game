@@ -563,7 +563,7 @@
                 <span
                   id="quiz-countdown"
                   class="text-base font-semibold text-[#8c7466]"
-                  >倒數 15 秒</span
+                  >倒數 10 秒</span
                 >
               </div>
               <div class="flex gap-4">
@@ -1121,7 +1121,7 @@
         },
         groomName: "昶瑋",
         brideName: "俞蕙",
-        countdownSeconds: 15,
+        countdownSeconds: 10,
       };
 
       // 移除所有預置本地題庫，改為完全動態空陣列
@@ -1163,6 +1163,26 @@
       let myCurrentAnswer = -1;
       let lastScoredQuestionIdx = -1;
       let lastActiveQuestionIdx = -1; // 用於主動追蹤 Host 題號更新
+
+      function createUniqueGuestName(baseName, players, excludedUid = "") {
+        const cleanName = baseName.trim();
+        const usedNames = new Set(
+          Object.entries(players || {})
+            .filter(([uid]) => uid !== excludedUid)
+            .map(([, player]) => String(player?.name || "").trim()),
+        );
+
+        if (!usedNames.has(cleanName)) {
+          return cleanName;
+        }
+
+        for (let number = 2; number <= 99; number++) {
+          const candidate = `${cleanName}${String(number).padStart(2, "0")}`;
+          if (!usedNames.has(candidate)) return candidate;
+        }
+
+        return `${cleanName}99`;
+      }
       let timerInterval = null;
       let currentRole = "master";
       let isRevealingAnswer = false;
@@ -1673,7 +1693,10 @@
         const scoreUpdates = {};
 
         Object.entries(gameState.players || {}).forEach(([uid, player]) => {
-          if (!isAnswerCorrect(question, player.currentAnswer) || !player.answerTime) {
+          if (
+            !isAnswerCorrect(question, player.currentAnswer) ||
+            !player.answerTime
+          ) {
             return;
           }
           const elapsed = Math.max(
@@ -2130,7 +2153,9 @@
             "w-7 h-7 shrink-0 rounded-full bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/70 text-xs font-black flex items-center justify-center";
           const playerScore = Number(player.score) || 0;
           const rankNumber =
-            1 + sorted.filter((other) => (Number(other.score) || 0) > playerScore).length;
+            1 +
+            sorted.filter((other) => (Number(other.score) || 0) > playerScore)
+              .length;
           rank.textContent =
             rankNumber === 1
               ? "🥇"
@@ -2206,18 +2231,39 @@
         for (let i = 0; i < limit; i++) {
           const rankItem = document.createElement("div");
           const playerScore = Number(sorted[i].score) || 0;
-          const rankNumber = 1 + sorted.filter((player) => (Number(player.score) || 0) > playerScore).length;
-          let trophy = rankNumber === 1 ? `🥇` : rankNumber === 2 ? `🥈` : rankNumber === 3 ? `🥉` : `<span class="w-6 h-6 rounded-full bg-[#fbf4ee] border border-[#e2c7b2] text-xs font-bold flex items-center justify-center text-[#aa7c11]">${rankNumber}</span>`;
+          const rankNumber =
+            1 +
+            sorted.filter((player) => (Number(player.score) || 0) > playerScore)
+              .length;
+          let trophy =
+            rankNumber === 1
+              ? `🥇`
+              : rankNumber === 2
+                ? `🥈`
+                : rankNumber === 3
+                  ? `🥉`
+                  : `<span class="w-6 h-6 rounded-full bg-[#fbf4ee] border border-[#e2c7b2] text-xs font-bold flex items-center justify-center text-[#aa7c11]">${rankNumber}</span>`;
 
           rankItem.className =
             "flex justify-between items-center bg-white/80 p-3.5 rounded-xl border border-[#e2c7b2]/60 shadow-sm animate-fade-in";
-          rankItem.innerHTML = `
-            <div class="flex items-center gap-3">
-                <span class="text-xl">${trophy}</span>
-                <span class="font-bold text-[#5c4a42]">${sorted[i].name}</span>
-            </div>
-            <span class="text-xs bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/40 px-3 py-1 rounded-full font-bold">${sorted[i].score} pt</span>
-          `;
+          const left = document.createElement("div");
+          left.className = "flex items-center gap-3";
+          const trophyElement = document.createElement("span");
+          trophyElement.className = "text-xl";
+          trophyElement.textContent = trophy.replace(/<[^>]*>/g, "");
+          if (trophy.includes("<")) {
+            trophyElement.className =
+              "w-6 h-6 rounded-full bg-[#fbf4ee] border border-[#e2c7b2] text-xs font-bold flex items-center justify-center text-[#aa7c11]";
+          }
+          const playerName = document.createElement("span");
+          playerName.className = "font-bold text-[#5c4a42]";
+          playerName.textContent = sorted[i].name || "幸福貴賓";
+          left.append(trophyElement, playerName);
+          const score = document.createElement("span");
+          score.className =
+            "text-xs bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/40 px-3 py-1 rounded-full font-bold";
+          score.textContent = `${sorted[i].score} pt`;
+          rankItem.append(left, score);
           listContainer.appendChild(rankItem);
         }
       }
@@ -2236,15 +2282,6 @@
             return;
           }
 
-          myGuestName = nameInput;
-          document.getElementById("guest-my-name").textContent = myGuestName;
-
-          const playersList = Object.values(gameState.players || {});
-          if (playersList.some((p) => p.name === myGuestName)) {
-            myGuestName += " " + Math.floor(Math.random() * 99);
-            document.getElementById("guest-my-name").textContent = myGuestName;
-          }
-
           const myUid = currentUser ? currentUser.uid : "local_" + Date.now();
 
           // 去中心化寫入 Uid Map：免去重複覆蓋的痛苦
@@ -2258,16 +2295,29 @@
               "game_state",
               "current",
             );
-            const updatePayload = {};
-            updatePayload[`players.${myUid}`] = {
-              name: myGuestName,
-              score: 0,
-              currentAnswer: -1,
-              answerTime: null,
-              uid: myUid,
-            };
             try {
-              await updateDoc(gameRef, updatePayload);
+              await runTransaction(db, async (transaction) => {
+                const snapshot = await transaction.get(gameRef);
+                const latestGameState = snapshot.exists()
+                  ? snapshot.data()
+                  : gameState;
+                myGuestName = createUniqueGuestName(
+                  nameInput,
+                  latestGameState.players || {},
+                  myUid,
+                );
+                const updatePayload = {};
+                updatePayload[`players.${myUid}`] = {
+                  name: myGuestName,
+                  score: 0,
+                  currentAnswer: -1,
+                  answerTime: null,
+                  uid: myUid,
+                };
+                transaction.update(gameRef, updatePayload);
+              });
+              document.getElementById("guest-my-name").textContent =
+                myGuestName;
             } catch (error) {
               console.error("賓客加入失敗:", error);
               myGuestName = "";
@@ -2278,6 +2328,12 @@
               return;
             }
           } else {
+            myGuestName = createUniqueGuestName(
+              nameInput,
+              gameState.players || {},
+              myUid,
+            );
+            document.getElementById("guest-my-name").textContent = myGuestName;
             gameState.players[myUid] = {
               name: myGuestName,
               score: 0,
@@ -2538,9 +2594,16 @@
                 ([, playerA], [, playerB]) =>
                   (Number(playerB.score) || 0) - (Number(playerA.score) || 0),
               );
-            const currentPlayerScore = Math.max(Number(gameState.players[myUid]?.score) || 0, myScore);
+            const currentPlayerScore = Math.max(
+              Number(gameState.players[myUid]?.score) || 0,
+              myScore,
+            );
             const currentRank =
-              1 + standings.filter(([, player]) => (Number(player.score) || 0) > currentPlayerScore).length;
+              1 +
+              standings.filter(
+                ([, player]) =>
+                  (Number(player.score) || 0) > currentPlayerScore,
+              ).length;
             document.getElementById("guest-current-rank").textContent =
               currentRank > 0
                 ? `目前排名第 ${currentRank} 名 / 共 ${standings.length} 位`
@@ -2550,7 +2613,10 @@
               : [currentQ.answer];
             document.getElementById("result-correct-answer").textContent =
               `正確答案是： ${correctAnswers
-                .map((answerIndex) => `【${optNames[answerIndex]}】 ${currentQ.options[answerIndex]}`)
+                .map(
+                  (answerIndex) =>
+                    `【${optNames[answerIndex]}】 ${currentQ.options[answerIndex]}`,
+                )
                 .join("、")}`;
             document.getElementById("guest-result-explanation").textContent =
               isCorrect
