@@ -2664,8 +2664,7 @@
         appStarted = true;
         setInterval(createSakura, 350);
         determineRole();
-        await loadQuestions();
-        await initFirebase();
+        await Promise.all([loadQuestions(), initFirebase()]);
       }
 
       if (
