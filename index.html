@@ -1031,7 +1031,7 @@
         browserSessionPersistence,
       } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
       import {
-        getFirestore,
+        initializeFirestore,
         doc,
         setDoc,
         updateDoc,
@@ -1322,7 +1322,9 @@
               currentRole === "master" ? "wedding-master" : "wedding-guest";
             const app = initializeApp(config, appName);
             auth = getAuth(app);
-            db = getFirestore(app);
+            db = initializeFirestore(app, {
+              experimentalForceLongPolling: true,
+            });
 
             if (currentRole === "master") {
               document.getElementById("master-login-form").onsubmit =
@@ -1688,6 +1690,59 @@
         }
       }
 
+      async function advanceQuestionState(nextIdx, timerEndTime) {
+        const updates = {
+          currentStep: "quiz",
+          currentQuestionIdx: nextIdx,
+          activeQuestion: getQuestionForSync(localQuestions[nextIdx]),
+          showAnswer: false,
+          timerEndTime,
+        };
+
+        if (!isFirebaseConnected || !db || !currentUser) {
+          const resetPlayerAnswers = {};
+          Object.keys(gameState.players || {}).forEach((uid) => {
+            resetPlayerAnswers[`players.${uid}.currentAnswer`] = -1;
+            resetPlayerAnswers[`players.${uid}.answerTime`] = null;
+          });
+          return updateCloudState({ ...updates, ...resetPlayerAnswers });
+        }
+
+        const gameRef = doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "game_state",
+          "current",
+        );
+
+        try {
+          await runTransaction(db, async (transaction) => {
+            const snapshot = await transaction.get(gameRef);
+            if (!snapshot.exists()) {
+              throw new Error("遊戲狀態文件不存在，無法同步下一題。");
+            }
+
+            const resetPlayerAnswers = {};
+            Object.keys(snapshot.data().players || {}).forEach((uid) => {
+              resetPlayerAnswers[`players.${uid}.currentAnswer`] = -1;
+              resetPlayerAnswers[`players.${uid}.answerTime`] = null;
+            });
+            transaction.update(gameRef, {
+              ...updates,
+              ...resetPlayerAnswers,
+              lastUpdated: Date.now(),
+            });
+          });
+          return true;
+        } catch (error) {
+          console.error("下一題同步失敗:", error);
+          return false;
+        }
+      }
+
       async function revealCurrentAnswer() {
         if (gameState.showAnswer || isRevealingAnswer) return;
         const question = localQuestions[gameState.currentQuestionIdx];
@@ -1866,24 +1921,7 @@
             const endTime = Date.now() + WEDDING_CONFIG.countdownSeconds * 1000;
             isRevealingAnswer = false;
 
-            // 切換新題目時，將所有人答題紀錄一併原子性重置，讓各手機自動亮起按鈕！
-            const resetPlayers = {};
-            Object.keys(gameState.players || {}).forEach((uid) => {
-              resetPlayers[uid] = {
-                ...gameState.players[uid],
-                currentAnswer: -1,
-                answerTime: null,
-              };
-            });
-
-            const saved = await updateCloudState({
-              currentStep: "quiz",
-              currentQuestionIdx: nextIdx,
-              activeQuestion: getQuestionForSync(localQuestions[nextIdx]),
-              showAnswer: false,
-              timerEndTime: endTime,
-              players: resetPlayers,
-            });
+            const saved = await advanceQuestionState(nextIdx, endTime);
             if (!saved) {
               showCustomAlert(
                 "下一題無法同步到雲端，客人手機不會收到新題目。請確認主控網路連線後再試一次。",
