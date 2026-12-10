@@ -2280,6 +2280,7 @@
         document.getElementById("wedding-quote").textContent = randQuote;
 
         document.getElementById("btn-join-wedding").onclick = async () => {
+          const joinButton = document.getElementById("btn-join-wedding");
           const nameInput = document
             .getElementById("input-guest-name")
             .value.trim();
@@ -2288,6 +2289,8 @@
             return;
           }
 
+          if (joinButton.disabled) return;
+          joinButton.disabled = true;
           const myUid = currentUser ? currentUser.uid : "local_" + Date.now();
 
           // 去中心化寫入 Uid Map：免去重複覆蓋的痛苦
@@ -2307,6 +2310,12 @@
                 const latestGameState = snapshot.exists()
                   ? snapshot.data()
                   : gameState;
+                const existingPlayer = latestGameState.players?.[myUid];
+                if (existingPlayer) {
+                  myGuestName = existingPlayer.name;
+                  return;
+                }
+
                 myGuestName = createUniqueGuestName(
                   nameInput,
                   latestGameState.players || {},
@@ -2328,9 +2337,15 @@
               console.error("賓客加入失敗:", error);
               myGuestName = "";
               document.getElementById("guest-my-name").textContent = "尚未登入";
-              showCustomAlert(
-                "目前連線較忙，尚未成功加入。請稍候片刻後再試一次。",
-              );
+              const errorCode = error?.code || "unknown";
+              const message =
+                errorCode === "permission-denied"
+                  ? "Firebase 已登入，但 Firestore 安全規則拒絕加入（permission-denied）。請確認 Firebase Console 已部署專案中的 firestore.rules。"
+                  : errorCode === "not-found"
+                    ? "找不到遊戲狀態文件，請主控重新登入並重設遊戲後再試。"
+                    : `加入失敗（${errorCode}）。請確認網路連線後再試一次。`;
+              showCustomAlert(message);
+              joinButton.disabled = false;
               return;
             }
           } else {
@@ -2352,6 +2367,7 @@
 
           document.getElementById("guest-login").classList.add("hidden");
           document.getElementById("guest-waiting").classList.remove("hidden");
+          joinButton.disabled = false;
         };
       }
 
