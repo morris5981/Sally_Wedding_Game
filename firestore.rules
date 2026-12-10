@@ -18,45 +18,62 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
 
+    function currentGame(appId) {
+      return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/game_state/current).data;
+    }
+
+    // Shared game state contains only the current question and game phase.
+    // Guests may read it, but only an authenticated Host may modify it.
     match /artifacts/{appId}/public/data/game_state/current {
       allow read: if signedIn();
-      allow create, delete: if isHost();
-      allow update: if isHost() || guestMayUpdateOwnPlayer();
+      allow create, update, delete: if isHost();
+    }
 
-      function guestMayUpdateOwnPlayer() {
-        let uid = request.auth.uid;
-        let oldPlayers = resource.data.players;
-        let newPlayers = request.resource.data.players;
-        let oldPlayer = oldPlayers.get(uid, {});
-        let newPlayer = newPlayers.get(uid, {});
-        let changedPlayers = newPlayers.diff(oldPlayers).affectedKeys();
-        let changedPlayerFields = newPlayer.diff(oldPlayer).affectedKeys();
-        let isJoining = !oldPlayers.keys().hasAny([uid])
-          && newPlayer.keys().hasOnly([
-            'name', 'score', 'currentAnswer', 'answerTime', 'uid'
-          ])
-          && newPlayer.name is string
-          && newPlayer.score == 0
-          && newPlayer.currentAnswer == -1
-          && newPlayer.answerTime == null
-          && newPlayer.uid == uid;
-        let isAnswering = resource.data.currentStep == 'quiz'
-          && resource.data.showAnswer == false
-          && oldPlayer.get('currentAnswer', -1) == -1
-          && changedPlayerFields.hasAny(['currentAnswer'])
-          && changedPlayerFields.hasOnly(['currentAnswer', 'answerTime'])
-          && newPlayer.currentAnswer is int
-          && newPlayer.currentAnswer >= 0
-          && newPlayer.currentAnswer <= 3
-          && newPlayer.answerTime is int;
+    // One document per guest. Guests can create/update only their own profile
+    // and submit one answer for the currently open question. Only Host can
+    // change scores, delete player documents, or perform resets.
+    match /artifacts/{appId}/public/data/players/{uid} {
+      allow get: if isHost() || (isAnonymousGuest() && request.auth.uid == uid);
+      allow list: if isHost();
 
-        return isAnonymousGuest()
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['players', 'lastUpdated'])
-          && changedPlayers.hasAny([uid])
-          && changedPlayers.hasOnly([uid])
-          && (isJoining || isAnswering);
-      }
+      allow create: if isHost() || (
+        isAnonymousGuest()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'name', 'score', 'currentAnswer', 'answerTime',
+          'answerQuestionIdx', 'lastRoundScore', 'lastScoredQuestionIdx',
+          'rank', 'totalPlayers', 'uid', 'joinedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.score == 0
+        && request.resource.data.currentAnswer == -1
+        && request.resource.data.answerTime == null
+        && request.resource.data.answerQuestionIdx == -1
+        && request.resource.data.lastRoundScore == 0
+        && request.resource.data.lastScoredQuestionIdx == -1
+        && request.resource.data.rank == 0
+        && request.resource.data.totalPlayers == 0
+      );
+
+      allow update: if isHost() || (
+        isAnonymousGuest()
+        && request.auth.uid == uid
+        && currentGame(appId).currentStep == 'quiz'
+        && currentGame(appId).showAnswer == false
+        && currentGame(appId).currentQuestionIdx == request.resource.data.answerQuestionIdx
+        && resource.data.answerQuestionIdx != currentGame(appId).currentQuestionIdx
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'currentAnswer', 'answerTime', 'answerQuestionIdx'
+        ])
+        && request.resource.data.currentAnswer is int
+        && request.resource.data.currentAnswer >= 0
+        && request.resource.data.currentAnswer <= 3
+        && request.resource.data.answerTime is int
+        && request.resource.data.score == resource.data.score
+      );
+
+      allow delete: if isHost();
     }
 
     match /artifacts/{appId}/public/data/host_session/current {
