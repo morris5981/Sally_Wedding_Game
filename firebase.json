@@ -9,6 +9,10 @@
       "firebase.json",
       "firestore.rules",
       ".firebaserc",
+      ".git/**",
+      ".firebase/**",
+      "**/.git/**",
+      "**/.firebase/**",
       "**/.*",
       "**/node_modules/**"
     ]
