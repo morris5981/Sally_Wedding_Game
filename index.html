@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 <!doctype html>
 <html lang="zh-TW">
   <head>
@@ -2679,6 +2680,2689 @@
     </script>
   </body>
 </html>
+=======
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>昶瑋 & 俞蕙 幸福簡報互動遊戲</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Serif+TC:wght@400;600;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        font-family: "Noto Serif TC", serif;
+        background: radial-gradient(circle at center, #fff6f6 0%, #f7e5e5 100%);
+        color: #4a3e3d;
+      }
+      .serif-title {
+        font-family: "Cormorant Garamond", "Noto Serif TC", serif;
+      }
+      /* 奢華金邊與PPT字體陰影 */
+      .ppt-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        border: 2px solid #e2c7b2;
+        box-shadow: 0 15px 35px rgba(226, 199, 178, 0.25);
+        border-radius: 20px;
+      }
+      .gold-border {
+        border: 1px solid #d4af37;
+      }
+      .gold-text {
+        color: #b89047;
+      }
+      .gold-btn {
+        background: linear-gradient(135deg, #d4af37 0%, #aa7c11 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(170, 124, 17, 0.2);
+        transition: all 0.3s ease;
+      }
+      .gold-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(170, 124, 17, 0.35);
+      }
+      .guest-option {
+        background-color: #ffffff !important;
+        border-color: #e2c7b2 !important;
+      }
+      @media (hover: hover) {
+        .guest-option:hover {
+          background-color: #fbf4ee !important;
+        }
+      }
+      #guest-options-container.guest-options-reset .guest-option:hover {
+        background-color: #ffffff !important;
+      }
+      .guest-option-badge {
+        background-color: #fbf4ee !important;
+        color: #aa7c11 !important;
+      }
+
+      /*櫻花與愛心飄落 */
+      .cherry-blossom {
+        position: absolute;
+        background-color: #ffb7c5;
+        border-radius: 150% 0 150% 150%;
+        opacity: 0.6;
+        pointer-events: none;
+        z-index: 1;
+        animation: fall linear infinite;
+      }
+      @keyframes fall {
+        0% {
+          transform: translateY(-10px) rotate(0deg);
+          opacity: 0.8;
+        }
+        100% {
+          transform: translateY(100vh) rotate(360deg);
+          opacity: 0;
+        }
+      }
+      .rank-row {
+        transition:
+          transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 300ms ease,
+          box-shadow 300ms ease;
+        will-change: transform;
+      }
+      .rank-row.is-moving {
+        box-shadow: 0 8px 18px rgba(170, 124, 17, 0.16);
+        z-index: 1;
+      }
+      @keyframes correct-badge-drop {
+        0% {
+          opacity: 0;
+          transform: translateY(-28px) scale(0.75);
+        }
+        65% {
+          opacity: 1;
+          transform: translateY(4px) scale(1.08);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .correct-answer-badge {
+        animation: correct-badge-drop 650ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .rank-row {
+          transition: none;
+        }
+        .correct-answer-badge {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen relative overflow-x-hidden flex flex-col justify-between"
+  >
+    <!-- 櫻花背景裝飾 -->
+    <div
+      id="sakura-container"
+      class="absolute inset-0 overflow-hidden pointer-events-none z-0"
+    ></div>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow flex items-center justify-center p-2 z-10 relative">
+      <!-- ================= 大螢幕端 (Master UI) ================= -->
+      <section
+        id="screen-master-login"
+        class="hidden w-full max-w-md ppt-card p-8 flex-col gap-5 text-center"
+      >
+        <div>
+          <span
+            class="text-xs font-semibold tracking-[0.2em] uppercase gold-text"
+            >Host Access</span
+          >
+          <h1 class="serif-title text-3xl font-extrabold text-[#5c4a42] mt-2">
+            主控登入
+          </h1>
+          <p class="text-sm text-[#8c7466] mt-2">
+            請使用婚禮主控帳號登入以管理遊戲。
+          </p>
+        </div>
+        <form id="master-login-form" class="flex flex-col gap-3 text-left">
+          <label
+            class="text-xs font-bold text-[#8c7466]"
+            for="master-login-email"
+            >主控帳號</label
+          >
+          <select
+            id="master-login-email"
+            autocomplete="username"
+            class="w-full px-4 py-3 rounded-xl border border-[#e2c7b2] bg-white text-[#5c4a42]"
+          >
+            <option value="ozkq0925@gmail.com">ozkq0925@gmail.com</option>
+            <option value="morris598107@gmail.com">
+              morris598107@gmail.com
+            </option>
+          </select>
+          <label
+            class="text-xs font-bold text-[#8c7466]"
+            for="master-login-password"
+            >密碼</label
+          >
+          <input
+            id="master-login-password"
+            type="password"
+            required
+            autocomplete="current-password"
+            class="w-full px-4 py-3 rounded-xl border border-[#e2c7b2] focus:outline-none focus:ring-2 focus:ring-[#aa7c11]"
+          />
+          <p
+            id="master-login-error"
+            class="hidden text-sm text-rose-600"
+            role="alert"
+          ></p>
+          <button
+            id="btn-master-login"
+            type="submit"
+            class="w-full py-3 gold-btn rounded-xl font-bold"
+          >
+            <i class="fa-solid fa-lock mr-2"></i>登入主控
+          </button>
+        </form>
+      </section>
+
+      <div
+        id="screen-master"
+        class="hidden w-full max-w-[1200px] ppt-card p-4 md:p-6 xl:px-8 xl:py-3 flex flex-col gap-3 md:gap-4"
+      >
+        <!-- 頂部標題與狀態 -->
+        <div
+          class="flex flex-col md:flex-row justify-between items-center border-b border-[#e2c7b2]/70 pb-3 gap-3"
+        >
+          <div class="text-center md:text-left">
+            <h1
+              class="serif-title text-3xl md:text-4xl font-extrabold text-[#5c4a42]"
+            >
+              昶瑋
+              <i class="fa-solid fa-heart text-red-400 animate-pulse"></i> 俞蕙
+              <span
+                class="text-xl md:text-2xl font-light italic gold-text font-serif"
+                >Love Story Quiz</span
+              >
+            </h1>
+          </div>
+          <div class="flex items-center gap-4">
+            <button
+              id="btn-master-logout"
+              type="button"
+              class="hidden px-3 py-2 rounded-full border border-[#e2c7b2] text-xs font-semibold text-[#8c7466] hover:bg-[#fbf4ee]"
+            >
+              <i class="fa-solid fa-right-from-bracket mr-1"></i>登出主控
+            </button>
+            <div
+              id="db-status-badge"
+              class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-gray-100 text-gray-500"
+            >
+              <span
+                class="w-2.5 h-2.5 rounded-full bg-gray-400 animate-pulse"
+                id="db-status-dot"
+              ></span>
+              <span id="db-status-text">安全防護初始化中</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 階段一：首頁與準備大廳 (Lobby) -->
+        <div
+          id="master-lobby"
+          class="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-x-8 lg:gap-y-3 items-stretch"
+        >
+          <div
+            class="min-h-[120px] flex flex-col justify-start items-start text-left p-4 md:px-6 md:pt-4 rounded-3xl bg-white/85"
+          >
+            <div class="space-y-2">
+              <span
+                class="text-xs font-semibold tracking-[0.2em] uppercase gold-text"
+                >Welcome to our celebration</span
+              >
+              <h2
+                class="text-2xl md:text-3xl xl:text-4xl font-bold text-[#5c4a42]"
+              >
+                一起來玩新人的甜蜜問答！
+              </h2>
+              <p class="text-[#8c7466] leading-relaxed text-sm md:text-base">
+                歡迎親朋好友一起來玩！掃描下方 QR
+                Code，輸入祝福暱稱，就能加入答題。
+              </p>
+            </div>
+          </div>
+
+          <!-- 右上：新人 Q 版動態圖 -->
+          <div
+            class="min-h-[140px] flex items-center justify-center p-2 bg-[radial-gradient(ellipse_at_center,rgba(255,238,237,0.7),transparent_72%)]"
+          >
+            <div
+              id="couple-svg-lobby"
+              class="w-full max-w-xl h-32 md:h-36"
+            ></div>
+          </div>
+
+          <!-- 左下：QR Code 與開始按鈕 -->
+          <div
+            class="flex flex-col items-center justify-center p-2 md:p-3 rounded-3xl bg-white/30 text-center"
+          >
+            <span
+              class="text-xs md:text-sm font-semibold tracking-[0.2em] gold-text uppercase mb-1"
+              >Join the Game</span
+            >
+            <h3 class="text-lg md:text-xl font-bold text-[#5c4a42] mb-2">
+              📱 掃描 QR Code 加入答題
+            </h3>
+            <div
+              id="qrcode-canvas"
+              class="bg-white p-2 md:p-3 rounded-2xl shadow-[0_8px_24px_rgba(226,160,151,0.18)] border border-white/90 mb-2 transition hover:scale-[1.02]"
+            ></div>
+            <p
+              id="room-url-display"
+              class="text-[10px] md:text-xs text-[#8c7466] break-all select-all font-mono max-w-lg mb-2"
+            ></p>
+            <div
+              class="flex items-center justify-center gap-2 rounded-xl border border-[#e2c7b2]/70 bg-white/80 px-3 py-2 text-xs md:text-sm font-bold text-[#5c4a42]"
+            >
+              <i class="fa-solid fa-wifi text-[#aa7c11]" aria-hidden="true"></i>
+              <span>Wi-Fi：sunhao｜無密碼</span>
+            </div>
+          </div>
+
+          <!-- 右下：連線貴賓公佈欄 -->
+          <section
+            class="flex flex-col p-2 md:p-3 lg:pl-5 bg-white/75 rounded-3xl border border-[#e2c7b2]/80 shadow-sm text-left"
+            aria-labelledby="lobby-board-title"
+          >
+            <div
+              class="flex justify-between items-center mb-3 border-b border-rose-100/80 pb-2"
+            >
+              <div>
+                <span
+                  class="text-xs font-semibold tracking-[0.18em] uppercase gold-text"
+                  >Guest Bulletin</span
+                >
+                <h3
+                  id="lobby-board-title"
+                  class="text-lg font-bold text-[#5c4a42] mt-1"
+                >
+                  <i class="fa-solid fa-users text-[#aa7c11] mr-2"></i
+                  >已連線貴賓
+                </h3>
+              </div>
+            </div>
+            <div
+              id="lobby-players-container"
+              class="flex-1 w-full min-h-[105px] max-h-[180px] bg-gradient-to-br from-rose-50/90 via-[#fff8f4]/90 to-amber-50/70 border border-rose-100/90 rounded-2xl p-3 md:p-4 overflow-y-auto flex flex-wrap gap-2 content-start shadow-inner"
+            >
+              <div
+                class="w-full text-center text-[#9b7773] bg-white/70 border border-rose-100 rounded-xl py-5 text-xs"
+                id="no-players-hint"
+              >
+                <i
+                  class="fa-solid fa-spinner animate-spin mr-1 text-rose-300"
+                ></i
+                >等待貴賓加入中...
+              </div>
+            </div>
+            <p class="mt-2 text-xs text-[#8c7466]">
+              掃描 QR Code 加入後，名字會顯示在這裡。
+            </p>
+            <div
+              class="mt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-rose-100/80 pt-3"
+            >
+              <div class="flex items-center gap-2 text-left">
+                <i class="fa-solid fa-users text-[#aa7c11]"></i>
+                <span class="text-sm text-[#8c7466]">已連線貴賓</span>
+                <span class="text-2xl font-black text-[#aa7c11]"
+                  ><span id="lobby-count">0</span
+                  ><span class="text-xs font-normal ml-1">位</span></span
+                >
+              </div>
+              <button
+                id="btn-start-game"
+                class="px-6 py-3 bg-gray-300 text-gray-500 text-sm md:text-base font-bold rounded-full cursor-not-allowed opacity-50 transition"
+                disabled
+              >
+                <i class="fa-solid fa-spinner animate-spin mr-2"></i
+                >正在載入題庫...
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- 階段二：題目進行中 (Quiz Mode) -->
+        <div
+          id="master-quiz"
+          class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        >
+          <div class="lg:col-span-8 flex flex-col gap-6">
+            <!-- 題號與作答統計 -->
+            <div
+              class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-[#fbf4ee]/70 p-5 rounded-2xl border border-[#e2c7b2]"
+            >
+              <div class="md:col-span-2 text-center md:text-left">
+                <span
+                  id="quiz-question-index"
+                  class="text-3xl font-black gold-text font-serif"
+                  >Q1</span
+                >
+              </div>
+              <div class="md:col-span-7">
+                <h2
+                  id="quiz-question-title"
+                  class="text-xl md:text-2xl font-bold text-[#5c4a42]"
+                >
+                  題目載入中...
+                </h2>
+              </div>
+              <div
+                class="md:col-span-3 flex justify-center md:justify-end gap-4"
+              >
+                <div
+                  class="text-center bg-white px-4 py-2 rounded-xl border border-[#f1e3d6]"
+                >
+                  <span class="text-xs text-[#8c7466] block">已答題賓客</span>
+                  <span class="text-lg font-bold text-[#aa7c11]"
+                    ><span id="quiz-submit-count">0</span>
+                    <span class="text-xs text-gray-400"
+                      >/ <span id="quiz-total-players">0</span>人</span
+                    ></span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- 動態倒數計時條 -->
+            <div
+              class="w-full bg-gray-100 rounded-full h-3 overflow-hidden border border-[#e2c7b2]/50"
+            >
+              <div
+                id="quiz-progress-bar"
+                class="bg-gradient-to-r from-[#e2c7b2] to-[#aa7c11] h-full transition-all duration-1000 ease-linear"
+                style="width: 100%"
+              ></div>
+            </div>
+
+            <!-- 四個選項顯示 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div
+                id="option-box-0"
+                class="relative isolate overflow-hidden min-h-[104px] p-5 bg-white border-2 border-gray-100 rounded-2xl flex items-center gap-4 transition-all duration-300"
+              >
+                <div
+                  id="option-fill-0"
+                  class="absolute inset-y-0 left-0 w-0 bg-blue-200/70 transition-[width] duration-1000 ease-out pointer-events-none"
+                ></div>
+                <span
+                  id="option-correct-badge-0"
+                  class="hidden absolute z-20 top-1 left-1 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black text-white shadow-md"
+                  ><i class="fa-solid fa-check"></i> 正確答案</span
+                >
+                <span
+                  class="relative z-10 w-10 h-10 rounded-full bg-[#fbf4ee] text-[#aa7c11] font-bold flex items-center justify-center text-lg"
+                  >A</span
+                >
+                <span
+                  id="option-text-0"
+                  class="relative z-10 text-lg font-medium text-[#5c4a42]"
+                  >選項 A</span
+                >
+                <span
+                  id="option-stats-0"
+                  class="hidden relative z-10 ml-auto shrink-0 rounded-full bg-white/80 px-3 py-1 text-sm font-bold text-[#5c4a42]"
+                  ><span id="option-count-0">0</span> 人 ·
+                  <span id="option-percent-0">0%</span></span
+                >
+              </div>
+              <div
+                id="option-box-1"
+                class="relative isolate overflow-hidden min-h-[104px] p-5 bg-white border-2 border-gray-100 rounded-2xl flex items-center gap-4 transition-all duration-300"
+              >
+                <div
+                  id="option-fill-1"
+                  class="absolute inset-y-0 left-0 w-0 bg-blue-200/70 transition-[width] duration-1000 ease-out pointer-events-none"
+                ></div>
+                <span
+                  id="option-correct-badge-1"
+                  class="hidden absolute z-20 top-1 left-1 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black text-white shadow-md"
+                  ><i class="fa-solid fa-check"></i> 正確答案</span
+                >
+                <span
+                  class="relative z-10 w-10 h-10 rounded-full bg-[#fbf4ee] text-[#aa7c11] font-bold flex items-center justify-center text-lg"
+                  >B</span
+                >
+                <span
+                  id="option-text-1"
+                  class="relative z-10 text-lg font-medium text-gray-700"
+                  >選項 B</span
+                >
+                <span
+                  id="option-stats-1"
+                  class="hidden relative z-10 ml-auto shrink-0 rounded-full bg-white/80 px-3 py-1 text-sm font-bold text-[#5c4a42]"
+                  ><span id="option-count-1">0</span> 人 ·
+                  <span id="option-percent-1">0%</span></span
+                >
+              </div>
+              <div
+                id="option-box-2"
+                class="relative isolate overflow-hidden min-h-[104px] p-5 bg-white border-2 border-gray-100 rounded-2xl flex items-center gap-4 transition-all duration-300"
+              >
+                <div
+                  id="option-fill-2"
+                  class="absolute inset-y-0 left-0 w-0 bg-blue-200/70 transition-[width] duration-1000 ease-out pointer-events-none"
+                ></div>
+                <span
+                  id="option-correct-badge-2"
+                  class="hidden absolute z-20 top-1 left-1 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black text-white shadow-md"
+                  ><i class="fa-solid fa-check"></i> 正確答案</span
+                >
+                <span
+                  class="relative z-10 w-10 h-10 rounded-full bg-[#fbf4ee] text-[#aa7c11] font-bold flex items-center justify-center text-lg"
+                  >C</span
+                >
+                <span
+                  id="option-text-2"
+                  class="relative z-10 text-lg font-medium text-gray-700"
+                  >選項 C</span
+                >
+                <span
+                  id="option-stats-2"
+                  class="hidden relative z-10 ml-auto shrink-0 rounded-full bg-white/80 px-3 py-1 text-sm font-bold text-[#5c4a42]"
+                  ><span id="option-count-2">0</span> 人 ·
+                  <span id="option-percent-2">0%</span></span
+                >
+              </div>
+              <div
+                id="option-box-3"
+                class="relative isolate overflow-hidden min-h-[104px] p-5 bg-white border-2 border-gray-200 rounded-2xl flex items-center gap-4 transition-all duration-300"
+              >
+                <div
+                  id="option-fill-3"
+                  class="absolute inset-y-0 left-0 w-0 bg-blue-200/70 transition-[width] duration-1000 ease-out pointer-events-none"
+                ></div>
+                <span
+                  id="option-correct-badge-3"
+                  class="hidden absolute z-20 top-1 left-1 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black text-white shadow-md"
+                  ><i class="fa-solid fa-check"></i> 正確答案</span
+                >
+                <span
+                  class="relative z-10 w-10 h-10 rounded-full bg-[#fbf4ee] text-[#aa7c11] font-bold flex items-center justify-center text-lg"
+                  >D</span
+                >
+                <span
+                  id="option-text-3"
+                  class="relative z-10 text-lg font-medium text-gray-700"
+                  >選項 D</span
+                >
+                <span
+                  id="option-stats-3"
+                  class="hidden relative z-10 ml-auto shrink-0 rounded-full bg-white/80 px-3 py-1 text-sm font-bold text-[#5c4a42]"
+                  ><span id="option-count-3">0</span> 人 ·
+                  <span id="option-percent-3">0%</span></span
+                >
+              </div>
+            </div>
+
+            <!-- 新人Q版互動動畫 + 故事公布區 -->
+            <div
+              class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-white/50 p-4 rounded-2xl border border-[#e2c7b2]/50"
+            >
+              <div class="lg:col-span-4 flex justify-center">
+                <div id="couple-svg-quiz" class="w-64 h-36"></div>
+              </div>
+              <div class="lg:col-span-8">
+                <div
+                  id="explanation-box"
+                  class="hidden p-4 bg-[#fbf4ee] rounded-xl border border-[#e2c7b2] animate-fade-in"
+                >
+                  <span
+                    class="text-xs font-bold gold-text uppercase tracking-widest block mb-1"
+                    >❤️ 幸福幕後絮語</span
+                  >
+                  <p
+                    id="explanation-text"
+                    class="text-sm text-[#8c7466] leading-relaxed italic"
+                  ></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 主控操作列 -->
+            <div
+              class="flex justify-between items-center border-t border-[#f1e3d6] pt-4"
+            >
+              <div id="countdown-wrapper" class="flex items-center gap-2">
+                <i class="fa-solid fa-clock gold-text text-lg"></i>
+                <span
+                  id="quiz-countdown"
+                  class="text-base font-semibold text-[#8c7466]"
+                  >倒數 10 秒</span
+                >
+              </div>
+              <div class="flex gap-4">
+                <button
+                  id="btn-show-answer"
+                  class="px-6 py-3 gold-btn text-sm font-bold rounded-xl shadow-md transition"
+                >
+                  <i class="fa-solid fa-eye mr-2"></i> 公布正確答案
+                </button>
+                <button
+                  id="btn-next-question"
+                  class="hidden px-6 py-3 bg-[#5c4a42] hover:bg-[#4a3a33] text-white text-sm font-bold rounded-xl shadow-md transition"
+                >
+                  進入下一題 <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+                <button
+                  id="btn-show-ranking"
+                  class="hidden px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-md transition"
+                >
+                  <i class="fa-solid fa-trophy mr-2"></i> 揭曉前 10 排行榜
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside
+            class="lg:col-span-4 w-full bg-white/70 rounded-2xl border border-[#e2c7b2] p-5 shadow-inner lg:sticky lg:top-6"
+          >
+            <div
+              class="flex items-center justify-between border-b border-[#f1e3d6] pb-3 mb-4"
+            >
+              <div>
+                <span
+                  class="text-xs tracking-widest uppercase gold-text font-semibold"
+                  >Live Scoreboard</span
+                >
+                <h3 class="text-lg font-bold text-[#5c4a42] mt-1">
+                  <i class="fa-solid fa-ranking-star text-[#aa7c11] mr-1"></i>
+                  本題即時排行
+                </h3>
+              </div>
+              <span class="text-xs text-[#8c7466]"
+                ><span id="round-ranking-count">0</span> 位</span
+              >
+            </div>
+            <p class="text-xs text-[#8c7466] mb-3">每題結算後依累積分數排序</p>
+            <div
+              id="round-ranking-list"
+              class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto pr-1"
+              aria-live="polite"
+            >
+              <p class="text-center text-xs text-[#8c7466] py-5">
+                等待賓客加入...
+              </p>
+            </div>
+          </aside>
+        </div>
+
+        <!-- 階段三：最終排行榜 (Leaderboard) -->
+        <div
+          id="master-ranking"
+          class="hidden flex flex-col items-center gap-6"
+        >
+          <div class="text-center">
+            <span class="text-5xl">🏆</span>
+            <h2 class="serif-title text-3xl font-extrabold text-[#5c4a42] mt-2">
+              幸福十強排行榜
+            </h2>
+            <p class="text-[#8c7466] text-sm mt-1">
+              感謝以下最熟悉 昶瑋 & 俞蕙 的超級好友們！
+            </p>
+          </div>
+
+          <div
+            class="w-full max-w-2xl bg-white/70 rounded-2xl p-6 border border-[#e2c7b2] shadow-lg flex flex-col gap-4"
+          >
+            <!-- 新人Q版謝幕 -->
+            <div class="flex justify-center pb-4 border-b border-[#f1e3d6]">
+              <div id="couple-svg-ranking" class="w-64 h-36"></div>
+            </div>
+
+            <!-- 1-10 名名單 -->
+            <div
+              class="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1"
+              id="ranking-list"
+            >
+              <!-- 動態插入 -->
+            </div>
+          </div>
+
+          <div class="flex gap-4">
+            <button
+              id="btn-restart-game"
+              class="px-6 py-3 bg-red-100 hover:bg-red-200 text-red-700 font-bold rounded-xl transition"
+            >
+              <i class="fa-solid fa-rotate-left mr-2"></i> 重新開始遊戲
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 賓客端 (Guest UI) ================= -->
+      <div
+        id="screen-guest"
+        class="hidden w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-6 border border-[#e2c7b2] flex flex-col gap-6"
+      >
+        <!-- 賓客端標頭 -->
+        <div class="text-center border-b border-[#f1e3d6] pb-4">
+          <span
+            class="text-xs font-bold gold-text tracking-widest block uppercase font-serif"
+            >Wedding Guest Portal</span
+          >
+          <div class="flex items-center justify-center gap-2 mt-1">
+            <span id="guest-my-name" class="font-bold text-[#5c4a42]"
+              >尚未登入</span
+            >
+            <span
+              id="guest-my-score"
+              class="text-xs bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/50 px-2 py-0.5 rounded-full font-bold"
+              >0 pt</span
+            >
+          </div>
+        </div>
+
+        <!-- 賓客登入登錄區 (Login) -->
+        <div id="guest-login" class="flex flex-col gap-4">
+          <div class="text-center py-4">
+            <span class="text-4xl animate-bounce inline-block">✉️</span>
+            <h2 class="text-lg font-bold text-[#5c4a42] mt-2">
+              請輸入您的祝福暱稱
+            </h2>
+            <p class="text-xs text-[#8c7466] mt-1">
+              此名稱將會即時顯示在大螢幕的名單與排行榜上
+            </p>
+          </div>
+
+          <!-- 新人Q版新人圖形 -->
+          <div class="w-full flex justify-center py-2">
+            <div id="couple-svg-login" class="w-64 h-32"></div>
+          </div>
+
+          <input
+            type="text"
+            id="input-guest-name"
+            placeholder="請輸入您的暱稱"
+            class="w-full px-4 py-3 rounded-xl border border-[#e2c7b2] focus:outline-none focus:ring-2 focus:ring-[#aa7c11] text-center text-lg font-semibold bg-[#fbf4ee]/30"
+            maxlength="12"
+          />
+          <button
+            id="btn-join-wedding"
+            class="w-full py-4 gold-btn text-base font-bold rounded-xl shadow-lg transition"
+          >
+            幸福登入進場
+          </button>
+        </div>
+
+        <!-- 賓客等待大廳 (Waiting Screen) -->
+        <div
+          id="guest-waiting"
+          class="hidden text-center py-8 flex flex-col items-center gap-4"
+        >
+          <div
+            class="w-16 h-16 rounded-full bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2] flex items-center justify-center text-2xl animate-pulse"
+          >
+            <i class="fa-solid fa-hourglass-half"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-[#5c4a42]">
+              已成功進入婚禮派對！
+            </h2>
+            <p class="text-sm text-[#8c7466] mt-1">
+              抬頭看看，大螢幕上已經有你的名字囉！<br />靜待主持人啟動答題...
+            </p>
+          </div>
+
+          <div id="couple-svg-wait" class="w-64 h-32"></div>
+
+          <div
+            class="w-full bg-[#fbf4ee]/80 p-4 rounded-xl border border-[#e2c7b2]"
+          >
+            <span class="text-xs gold-text font-bold block tracking-wider mb-1"
+              >💍 幸福語錄</span
+            >
+            <p
+              id="wedding-quote"
+              class="text-xs text-[#8c7466] italic leading-relaxed"
+            ></p>
+          </div>
+        </div>
+
+        <!-- 賓客作答區 (Quiz Choice) -->
+        <div id="guest-quiz" class="hidden flex flex-col gap-4">
+          <div class="text-center py-2">
+            <div class="flex justify-between items-center px-1">
+              <span
+                id="guest-question-index"
+                class="text-sm font-bold bg-[#aa7c11] text-white px-2.5 py-1 rounded-lg"
+                >Q1</span
+              >
+              <span
+                id="guest-quiz-timer"
+                class="text-sm font-semibold gold-text"
+                >倒數 15 秒</span
+              >
+            </div>
+            <p
+              id="guest-question-title"
+              class="text-base font-bold text-[#5c4a42] mt-2 text-left leading-relaxed"
+            >
+              載入題目中...
+            </p>
+          </div>
+
+          <!-- 答題按鈕 -->
+          <div class="flex flex-col gap-3" id="guest-options-container">
+            <button
+              onclick="submitAnswer(0)"
+              id="guest-btn-0"
+              class="guest-option w-full p-4 border rounded-xl flex items-center gap-4 transition text-left"
+            >
+              <span
+                class="guest-option-badge w-8 h-8 rounded-full font-bold flex items-center justify-center"
+                >A</span
+              >
+              <span
+                id="guest-option-text-0"
+                class="font-semibold text-[#5c4a42]"
+                >選項 A</span
+              >
+            </button>
+            <button
+              onclick="submitAnswer(1)"
+              id="guest-btn-1"
+              class="guest-option w-full p-4 border rounded-xl flex items-center gap-4 transition text-left"
+            >
+              <span
+                class="guest-option-badge w-8 h-8 rounded-full font-bold flex items-center justify-center"
+                >B</span
+              >
+              <span
+                id="guest-option-text-1"
+                class="font-semibold text-[#5c4a42]"
+                >選項 B</span
+              >
+            </button>
+            <button
+              onclick="submitAnswer(2)"
+              id="guest-btn-2"
+              class="guest-option w-full p-4 border rounded-xl flex items-center gap-4 transition text-left"
+            >
+              <span
+                class="guest-option-badge w-8 h-8 rounded-full font-bold flex items-center justify-center"
+                >C</span
+              >
+              <span
+                id="guest-option-text-2"
+                class="font-semibold text-[#5c4a42]"
+                >選項 C</span
+              >
+            </button>
+            <button
+              onclick="submitAnswer(3)"
+              id="guest-btn-3"
+              class="guest-option w-full p-4 border rounded-xl flex items-center gap-4 transition text-left"
+            >
+              <span
+                class="guest-option-badge w-8 h-8 rounded-full font-bold flex items-center justify-center"
+                >D</span
+              >
+              <span
+                id="guest-option-text-3"
+                class="font-semibold text-[#5c4a42]"
+                >選項 D</span
+              >
+            </button>
+          </div>
+        </div>
+
+        <!-- 賓客作答回饋 (Submit Feedback) -->
+        <div
+          id="guest-feedback"
+          class="hidden text-center py-8 flex flex-col items-center gap-3"
+        >
+          <div
+            class="w-16 h-16 rounded-full bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2] flex items-center justify-center text-3xl"
+          >
+            <i class="fa-solid fa-heart animate-pulse"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-[#5c4a42]">
+              答案已送出，等待揭曉！
+            </h2>
+            <p id="feedback-desc" class="text-xs text-[#8c7466] mt-1">
+              先猜猜看答得對不對吧！主持人公布答案後，就會看到本題得分與目前排名。
+            </p>
+          </div>
+          <div id="couple-svg-feedback" class="w-64 h-36"></div>
+          <p class="text-xs text-[#b89047] animate-pulse">
+            <i class="fa-regular fa-hourglass-half mr-1"></i
+            >新人正在準備公布答案…
+          </p>
+        </div>
+
+        <!-- 賓客結算與揭曉畫面 (Round Result) -->
+        <div
+          id="guest-result"
+          class="hidden text-center py-6 flex flex-col items-center gap-4"
+        >
+          <div
+            id="result-status-icon"
+            class="w-16 h-16 rounded-full flex items-center justify-center text-3xl shadow-md"
+          >
+            🎉
+          </div>
+          <div>
+            <h2
+              id="result-status-title"
+              class="text-lg font-bold text-[#5c4a42]"
+            >
+              答對囉！
+            </h2>
+            <p
+              id="result-status-score"
+              class="inline-block text-3xl gold-text font-black mt-3 px-7 py-3 rounded-2xl bg-gradient-to-br from-[#fff9ef] to-[#fbf0e9] border border-[#e2c7b2]/70 shadow-sm"
+            >
+              +0 pt
+            </p>
+            <p
+              id="guest-total-score"
+              class="text-sm text-[#8c7466] font-semibold mt-1"
+            >
+              累積 0 pt
+            </p>
+            <p
+              class="inline-flex mt-3 px-4 py-1.5 rounded-full bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/60 text-sm font-bold"
+            >
+              <i class="fa-solid fa-ranking-star mr-2"></i
+              ><span id="guest-current-rank">目前排名計算中…</span>
+            </p>
+            <p
+              id="result-correct-answer"
+              class="text-xs text-[#8c7466] mt-2 font-bold"
+            ></p>
+          </div>
+          <div id="couple-svg-result" class="w-64 h-32"></div>
+          <div
+            class="w-full bg-[#fbf4ee] p-4 rounded-xl border border-[#e2c7b2]"
+          >
+            <p
+              id="guest-result-explanation"
+              class="text-xs text-[#8c7466] leading-relaxed italic"
+            ></p>
+          </div>
+          <p class="text-xs text-[#8c7466] animate-pulse">
+            靜待主持人切換下一題...
+          </p>
+        </div>
+
+        <!-- 賓客終局畫面 (Game Over) -->
+        <div
+          id="guest-game-over"
+          class="hidden text-center py-8 flex flex-col items-center gap-4"
+        >
+          <div class="text-5xl animate-bounce">👑</div>
+          <div>
+            <h2 class="text-lg font-bold text-[#5c4a42]">本局遊戲精彩落幕！</h2>
+            <p class="text-xs text-[#8c7466] mt-1">
+              感謝您熱烈參與 昶瑋 & 俞蕙 的愛情歷程問答
+            </p>
+          </div>
+          <div
+            class="bg-[#fbf4ee] border border-[#e2c7b2] p-4 rounded-xl w-full max-w-xs"
+          >
+            <span class="text-xs text-[#8c7466] block">您的最終得分</span>
+            <span id="guest-final-score" class="text-3xl font-black gold-text"
+              >0 pt</span
+            >
+          </div>
+          <div id="couple-svg-over" class="w-64 h-32"></div>
+          <p class="text-xs text-[#8c7466] mt-2">
+            請觀看投影幕，<br />看看您是否有榮登「幸福榜單」前十強！
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- 頁尾聲明 -->
+    <footer
+      class="p-4 flex justify-between items-center bg-white/40 backdrop-blur-sm border-t border-[#f1e3d6] text-xs text-[#8c7466] z-10 relative"
+    >
+      <div>© 2026 昶瑋 & 俞蕙 婚禮籌備小組. All Rights Reserved.</div>
+      <div class="text-xs italic gold-text">
+        Wishing you a lifetime of love and happiness!
+      </div>
+    </footer>
+
+    <!-- ================= 客製化優雅 Dialog (Modal) ================= -->
+    <div
+      id="custom-modal-alert"
+      class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+    >
+      <div
+        class="bg-white rounded-2xl max-w-sm w-full p-6 border border-[#e2c7b2] shadow-2xl text-center space-y-4"
+      >
+        <h4 class="text-lg font-bold text-[#5c4a42]" id="custom-alert-title">
+          幸福提示
+        </h4>
+        <p
+          class="text-sm text-[#8c7466] leading-relaxed"
+          id="custom-alert-msg"
+        ></p>
+        <button
+          id="btn-close-alert"
+          class="px-6 py-2 gold-btn text-xs font-bold rounded-lg w-full"
+        >
+          好的
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="custom-modal-confirm"
+      class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+    >
+      <div
+        class="bg-white rounded-2xl max-w-sm w-full p-6 border border-[#e2c7b2] shadow-2xl text-center space-y-4"
+      >
+        <h4 class="text-lg font-bold text-[#5c4a42]">確定重設嗎？</h4>
+        <p
+          class="text-sm text-[#8c7466] leading-relaxed"
+          id="custom-confirm-msg"
+        ></p>
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            id="btn-confirm-cancel"
+            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg"
+          >
+            取消
+          </button>
+          <button
+            id="btn-confirm-ok"
+            class="px-4 py-2 gold-btn text-xs font-bold rounded-lg"
+          >
+            重設
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= Firebase SDK與去中心化架構邏輯 ================= -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+      import {
+        getAuth,
+        signInAnonymously,
+        signInWithEmailAndPassword,
+        signOut,
+        setPersistence,
+        browserSessionPersistence,
+      } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+      import {
+        getFirestore,
+        doc,
+        setDoc,
+        updateDoc,
+        onSnapshot,
+        runTransaction,
+        serverTimestamp,
+      } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+      // ================= SVG 寵妻Q版動態圖形代碼 =================
+      const coupleSVG = `
+        <svg viewBox="0 0 400 200" width="100%" height="100%">
+            <style>
+                @keyframes bowGroom {
+                    0%, 100% { transform: rotate(0deg) translateX(0px); }
+                    50% { transform: rotate(6deg) translateX(5px); }
+                }
+                @keyframes swayBride {
+                    0%, 100% { transform: rotate(0deg); }
+                    50% { transform: rotate(-3deg); }
+                }
+                @keyframes floatHeart {
+                    0% { transform: translateY(0) scale(0.6); opacity: 0; }
+                    50% { opacity: 0.9; }
+                    100% { transform: translateY(-40px) scale(1.1); opacity: 0; }
+                }
+                .groom-group {
+                    animation: bowGroom 3.5s ease-in-out infinite;
+                    transform-origin: 130px 180px;
+                }
+                .bride-group {
+                    animation: swayBride 4s ease-in-out infinite;
+                    transform-origin: 270px 180px;
+                }
+                .heart-pop {
+                    animation: floatHeart 2.5s ease-in-out infinite;
+                }
+            </style>
+            
+            <!-- 新郎 昶瑋 -->
+            <g class="groom-group">
+                <path d="M 100,140 L 160,140 L 150,195 L 110,195 Z" fill="#4d5359"/>
+                <path d="M 120,140 L 130,165 L 140,140" fill="#ffffff" stroke="#e2c7b2" stroke-width="1"/>
+                <polygon points="125,140 130,147 135,140" fill="#aa7c11"/>
+                <path d="M 155,150 Q 170,145 165,135 Q 160,130 150,145" fill="#ffd5be"/>
+                <line x1="165" y1="135" x2="195" y2="125" stroke="#4a824e" stroke-width="3"/>
+                <path d="M 195,125 C 190,115 210,115 200,125" fill="#f43f5e"/>
+                <circle cx="130" cy="100" r="32" fill="#ffd5be"/>
+                <path d="M 100,95 Q 115,75 140,75 Q 160,75 162,95" fill="#2d3033"/>
+                <circle cx="120" cy="102" r="3.5" fill="#5c4a42"/>
+                <circle cx="142" cy="102" r="3.5" fill="#5c4a42"/>
+                <path d="M 125,115 Q 131,122 137,115" stroke="#aa7c11" stroke-width="2.5" fill="none"/>
+                <ellipse cx="115" cy="110" rx="6" ry="3.5" fill="#fca5a5" opacity="0.6"/>
+                <ellipse cx="147" cy="110" rx="6" ry="3.5" fill="#fca5a5" opacity="0.6"/>
+            </g>
+
+            <!-- 新娘 俞蕙 -->
+            <g class="bride-group">
+                <path d="M 230,195 Q 260,130 250,140 L 290,140 Q 280,130 310,195 Z" fill="#ffffff" stroke="#f1e3d6" stroke-width="1"/>
+                <path d="M 230,195 L 310,195" stroke="#f1e3d6" stroke-width="2"/>
+                <path d="M 260,140 Q 270,146 280,140" stroke="#fbf4ee" stroke-width="3" fill="none"/>
+                <path d="M 245,152 Q 255,145 260,152" fill="#ffd5be"/>
+                <circle cx="255" cy="150" r="8" fill="#f472b6"/>
+                <circle cx="262" cy="153" r="6" fill="#fca5a5"/>
+                <circle cx="270" cy="100" r="30" fill="#ffd5be"/>
+                <path d="M 242,95 Q 265,72 298,95" fill="#4d3227"/>
+                <path d="M 270,70 Q 240,110 242,160" fill="none" stroke="#fbf4ee" stroke-width="3" stroke-dasharray="2" opacity="0.8"/>
+                <path d="M 270,70 Q 300,110 298,160" fill="none" stroke="#fbf4ee" stroke-width="3" stroke-dasharray="2" opacity="0.8"/>
+                <path d="M 255,102 Q 260,98 264,102" stroke="#5c4a42" stroke-width="3" fill="none"/>
+                <path d="M 276,102 Q 281,98 285,102" stroke="#5c4a42" stroke-width="3" fill="none"/>
+                <path d="M 264,115 Q 270,123 276,115" stroke="#ef4444" stroke-width="3" fill="none"/>
+                <ellipse cx="255" cy="110" rx="5" ry="3" fill="#f87171" opacity="0.6"/>
+                <ellipse cx="285" cy="110" rx="5" ry="3" fill="#f87171" opacity="0.6"/>
+            </g>
+
+            <!-- 寵妻愛心 -->
+            <path d="M 190,100 Q 185,90 195,85 Q 205,90 200,100" fill="#f43f5e" class="heart-pop" style="animation-delay: 0s;"/>
+            <path d="M 205,80 Q 200,72 210,68 Q 220,72 215,80" fill="#f43f5e" class="heart-pop" style="animation-delay: 0.8s;"/>
+            <path d="M 175,75 Q 170,68 180,64 Q 190,68 185,75" fill="#f43f5e" class="heart-pop" style="animation-delay: 1.5s;"/>
+        </svg>
+      `;
+
+      // ================= 固定的 Firebase 設定檔與設定資訊 =================
+      const WEDDING_CONFIG = {
+        hostEmails: ["ozkq0925@gmail.com", "morris598107@gmail.com"],
+        firebaseConfig: {
+          apiKey: "AIzaSyD4PkvmJS-0eJ3ymY3B0VhSTyv9ezoZZUE",
+          authDomain: "sally-wedding-game.firebaseapp.com",
+          projectId: "sally-wedding-game",
+          storageBucket: "sally-wedding-game.firebasestorage.app",
+          messagingSenderId: "234049650604",
+          appId: "1:234049650604:web:9f406f2e4ebc57a5094409",
+          measurementId: "G-25JPEGDLKY",
+        },
+        groomName: "昶瑋",
+        brideName: "俞蕙",
+        countdownSeconds: 10,
+      };
+
+      // 移除所有預置本地題庫，改為完全動態空陣列
+      let localQuestions = [];
+
+      const quotes = [
+        "「最美的愛情，是我們執手相伴的每一天。」",
+        "「遇見你，是我這輩子最幸運的事。 —— 昶瑋」",
+        "「未來的路不論多遠，我都要牽著你的手一起走。 —— 俞蕙」",
+        "「因為有你，平凡的日子也開始閃閃發亮。」",
+        "「愛是陪伴，是傾聽，更是包容彼此的一切。」",
+      ];
+
+      let db = null;
+      let auth = null;
+      let currentUser = null;
+      let isFirebaseConnected = false;
+      let isQuestionsLoaded = false; // 是否成功載入 json 題目安全指針
+
+      const appId =
+        typeof __app_id !== "undefined"
+          ? __app_id
+          : "changwei_yuhui_wedding_game_ppt";
+
+      // 遊戲雲端狀態
+      let gameState = {
+        currentStep: "lobby",
+        currentQuestionIdx: 0,
+        activeQuestion: null,
+        showAnswer: false,
+        timerEndTime: 0,
+        players: {}, // 使用 Map 避免 400 人覆蓋衝突
+        lastUpdated: Date.now(),
+      };
+
+      let myGuestName = "";
+      let myScore = 0;
+      let lastRoundScore = 0;
+      let myCurrentAnswer = -1;
+      let lastScoredQuestionIdx = -1;
+      let lastActiveQuestionIdx = -1; // 用於主動追蹤 Host 題號更新
+
+      function createUniqueGuestName(baseName, players, excludedUid = "") {
+        const cleanName = baseName.trim();
+        const usedNames = new Set(
+          Object.entries(players || {})
+            .filter(([uid]) => uid !== excludedUid)
+            .map(([, player]) => String(player?.name || "").trim()),
+        );
+
+        if (!usedNames.has(cleanName)) {
+          return cleanName;
+        }
+
+        for (let number = 2; number <= 99; number++) {
+          const candidate = `${cleanName}${String(number).padStart(2, "0")}`;
+          if (!usedNames.has(candidate)) return candidate;
+        }
+
+        return `${cleanName}99`;
+      }
+      let timerInterval = null;
+      let currentRole = "master";
+      let isRevealingAnswer = false;
+      let activeHostSessionId = "";
+      let unsubscribeHostSession = null;
+      let isHandlingHostReplacement = false;
+
+      // ================= 自訂對話盒 (取代 Native Window 彈窗) =================
+      function showCustomAlert(msg, title = "幸福提示") {
+        document.getElementById("custom-alert-title").textContent = title;
+        document.getElementById("custom-alert-msg").textContent = msg;
+        document
+          .getElementById("custom-modal-alert")
+          .classList.remove("hidden");
+      }
+      document.getElementById("btn-close-alert").onclick = () => {
+        document.getElementById("custom-modal-alert").classList.add("hidden");
+      };
+
+      function showCustomConfirm(msg, onConfirm) {
+        document.getElementById("custom-confirm-msg").textContent = msg;
+        document
+          .getElementById("custom-modal-confirm")
+          .classList.remove("hidden");
+
+        document.getElementById("btn-confirm-cancel").onclick = () => {
+          document
+            .getElementById("custom-modal-confirm")
+            .classList.add("hidden");
+        };
+        document.getElementById("btn-confirm-ok").onclick = () => {
+          document
+            .getElementById("custom-modal-confirm")
+            .classList.add("hidden");
+          onConfirm();
+        };
+      }
+
+      function isAnswerCorrect(question, selectedIndex) {
+        if (!question || !Number.isInteger(selectedIndex)) return false;
+        const answers = Array.isArray(question.answers)
+          ? question.answers
+          : [question.answer];
+        return answers.includes(selectedIndex);
+      }
+
+      function getQuestionForSync(question, revealAnswer = false) {
+        if (!question) return null;
+        if (revealAnswer) return question;
+        return { title: question.title, options: question.options };
+      }
+
+      // ================= 題目動態載入器 =================
+      async function loadQuestions() {
+        const btnStart = document.getElementById("btn-start-game");
+        try {
+          // 在沙盒或 Blob URL 環境中運作時，標準的相對路徑 fetch 会因 blob 協議而無法解析。
+          // 我們利用動態解析邏輯，去除 'blob:' 前綴以獲得標準的 https 基底路徑，安全還原成絕對 URL。
+          let baseUrl = window.location.href;
+          if (baseUrl.startsWith("blob:")) {
+            baseUrl = baseUrl.substring(5); // 移除 'blob:'
+          }
+          let jsonUrl;
+          try {
+            jsonUrl = new URL("questions.json", baseUrl).href;
+          } catch (urlErr) {
+            jsonUrl = "questions.json"; // 備用相對路徑
+          }
+
+          const response = await fetch(jsonUrl);
+          if (response.ok) {
+            const loaded = await response.json();
+            if (Array.isArray(loaded) && loaded.length > 0) {
+              localQuestions = loaded;
+              isQuestionsLoaded = true;
+              console.log(
+                "【成功】自 questions.json 載入最新題庫！題目數量：",
+                localQuestions.length,
+              );
+
+              // 成功載入題庫，解鎖並啟用啟動幸福按鈕
+              if (btnStart) {
+                btnStart.disabled = false;
+                btnStart.className =
+                  "px-6 py-3 gold-btn text-sm md:text-base font-bold rounded-full transition";
+                btnStart.innerHTML = `<i class="fa-solid fa-play mr-2"></i> 啟動幸福問答`;
+              }
+            } else {
+              throw new Error("題庫格式不正確或題目數量為 0");
+            }
+          } else {
+            throw new Error("HTTP 狀態碼 " + response.status);
+          }
+        } catch (error) {
+          console.error(
+            "【嚴重錯誤】無法載入 JSON 題庫，系統已中斷防護：",
+            error,
+          );
+          isQuestionsLoaded = false;
+          localQuestions = [];
+
+          // 變更「啟動幸福問答」按鈕為永久紅色失敗且禁止點擊狀態
+          if (btnStart) {
+            btnStart.disabled = true;
+            btnStart.className =
+              "px-6 py-3 bg-rose-100 text-rose-500 border border-rose-200 text-sm md:text-base font-bold rounded-full cursor-not-allowed opacity-80";
+            btnStart.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-2"></i> 題庫載入失敗`;
+          }
+
+          // 彈出警示對話盒
+          showCustomAlert(
+            "【 題庫載入失敗，遊戲無法啟動 】\n\n系統未能成功解析外部 'questions.json'。\n\n" +
+              "常見排錯指南：\n" +
+              "1. 點擊本機 file:/// 開啟網頁會被瀏覽器 CORS 政策阻擋讀取檔案。請將網頁部署到網路（如 GitHub Pages）或在本地啟動 Live Server 等網頁伺服器測試。\n" +
+              "2. Windows 系統預設隱藏副檔名，請確保檔案完整名稱為 'questions.json'，而不是被命名為 'questions.json.txt'。\n" +
+              "3. 請檢視 JSON 內格式是否符合規定，括號或引號是否成對。",
+            "⚠️ 題庫載入異常",
+          );
+        }
+      }
+
+      // ================= Firebase 初始化與主控登入 =================
+      async function initFirebase() {
+        const config = WEDDING_CONFIG.firebaseConfig;
+        const isConfigured =
+          config && config.apiKey && !config.apiKey.includes("YOUR_");
+
+        if (isConfigured) {
+          try {
+            const appName =
+              currentRole === "master" ? "wedding-master" : "wedding-guest";
+            const app = initializeApp(config, appName);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            if (currentRole === "master") {
+              document.getElementById("master-login-form").onsubmit =
+                handleMasterLogin;
+              document.getElementById("btn-master-logout").onclick =
+                logoutMaster;
+              showMasterLogin();
+              updateDbBadge(false, "請登入主控帳號");
+              return;
+            }
+
+            const userCredential = await signInAnonymously(auth);
+            currentUser = userCredential.user;
+            isFirebaseConnected = true;
+            updateDbBadge(true, "即時雲端安全連線中");
+            listenToGameStatus();
+          } catch (e) {
+            console.error("Firebase 安全初始化失敗:", e);
+            updateDbBadge(false, "Firebase 連線失敗");
+            if (currentRole === "master") {
+              showMasterLogin("目前無法連線 Firebase，請確認網路後重新整理。");
+            } else {
+              setupMockEnvironment();
+            }
+          }
+        } else {
+          updateDbBadge(false, "Firebase 尚未設定");
+          if (currentRole === "master") {
+            showMasterLogin("主控登入需要已設定 Firebase 的網頁環境。");
+          } else {
+            setupMockEnvironment();
+          }
+        }
+      }
+
+      function showMasterLogin(message = "") {
+        document.getElementById("screen-master").classList.add("hidden");
+        document
+          .getElementById("screen-master-login")
+          .classList.remove("hidden");
+        const error = document.getElementById("master-login-error");
+        error.textContent = message;
+        error.classList.toggle("hidden", !message);
+      }
+
+      async function handleMasterLogin(event) {
+        event.preventDefault();
+        const passwordInput = document.getElementById("master-login-password");
+        const emailInput = document.getElementById("master-login-email");
+        const loginButton = document.getElementById("btn-master-login");
+        const error = document.getElementById("master-login-error");
+        loginButton.disabled = true;
+        loginButton.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin mr-2"></i>驗證中…';
+        error.classList.add("hidden");
+
+        try {
+          await setPersistence(auth, browserSessionPersistence);
+          const credential = await signInWithEmailAndPassword(
+            auth,
+            emailInput.value,
+            passwordInput.value,
+          );
+          passwordInput.value = "";
+          if (
+            credential.user.email?.toLowerCase() !==
+              emailInput.value.toLowerCase() ||
+            !WEDDING_CONFIG.hostEmails.includes(emailInput.value.toLowerCase())
+          ) {
+            await signOut(auth);
+            throw new Error("此帳號沒有主控權限。");
+          }
+          await credential.user.getIdToken(true);
+
+          await ensureGameStateExists();
+
+          const sessionId =
+            globalThis.crypto?.randomUUID?.() ||
+            `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          const sessionRef = doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "host_session",
+            "current",
+          );
+          await runTransaction(db, async (transaction) => {
+            transaction.set(sessionRef, {
+              sessionId,
+              uid: credential.user.uid,
+              updatedAt: serverTimestamp(),
+            });
+          });
+
+          currentUser = credential.user;
+          activeHostSessionId = sessionId;
+          isFirebaseConnected = true;
+          isHandlingHostReplacement = false;
+          watchHostSession(sessionRef);
+          document
+            .getElementById("screen-master-login")
+            .classList.add("hidden");
+          document.getElementById("screen-master").classList.remove("hidden");
+          document
+            .getElementById("btn-master-logout")
+            .classList.remove("hidden");
+          updateDbBadge(true, "主控已登入，即時連線中");
+          initMasterFlow();
+          listenToGameStatus();
+        } catch (loginError) {
+          console.error("主控登入失敗:", loginError);
+          if (auth?.currentUser && !activeHostSessionId) {
+            await signOut(auth).catch((signOutError) =>
+              console.error("清除未完成的登入工作階段失敗:", signOutError),
+            );
+          }
+          error.textContent =
+            loginError.code === "auth/invalid-credential" ||
+            loginError.code === "auth/wrong-password" ||
+            loginError.code === "auth/user-not-found"
+              ? "Firebase 找不到此主控帳號或密碼不正確。請確認帳號已在目前 Firebase 專案建立。"
+              : loginError.code === "auth/operation-not-allowed"
+                ? "Firebase 尚未啟用 Email/Password 登入。"
+                : loginError.code === "permission-denied"
+                  ? "帳密驗證已通過，但 Firestore 拒絕主控工作階段。請確認部署到 sally-wedding-game 的 (default) 資料庫，且登入帳號已驗證 Email。"
+                  : loginError.code === "auth/too-many-requests"
+                    ? "登入嘗試過多，請稍候再試或重設密碼。"
+                    : loginError.message || "登入失敗，請稍後再試。";
+          error.classList.remove("hidden");
+        } finally {
+          passwordInput.value = "";
+          loginButton.disabled = false;
+          loginButton.innerHTML =
+            '<i class="fa-solid fa-lock mr-2"></i>登入主控';
+        }
+      }
+
+      function watchHostSession(sessionRef) {
+        if (unsubscribeHostSession) unsubscribeHostSession();
+        unsubscribeHostSession = onSnapshot(
+          sessionRef,
+          (sessionSnapshot) => {
+            if (
+              !sessionSnapshot.exists() ||
+              sessionSnapshot.data().sessionId !== activeHostSessionId
+            ) {
+              handleHostSessionReplaced();
+            }
+          },
+          (error) => {
+            console.error("主控工作階段監聽失敗:", error);
+            handleHostSessionReplaced("主控權限驗證中斷，請重新登入。");
+          },
+        );
+      }
+
+      async function handleHostSessionReplaced(
+        message = "此主控已在其他位置登入，本頁已登出。",
+      ) {
+        if (isHandlingHostReplacement) return;
+        isHandlingHostReplacement = true;
+        isFirebaseConnected = false;
+        currentUser = null;
+        activeHostSessionId = "";
+        if (unsubscribeGame) unsubscribeGame();
+        if (unsubscribeHostSession) unsubscribeHostSession();
+        unsubscribeGame = null;
+        unsubscribeHostSession = null;
+        try {
+          if (auth?.currentUser) await signOut(auth);
+        } catch (error) {
+          console.error("登出舊主控工作階段失敗:", error);
+        }
+        document.getElementById("btn-master-logout").classList.add("hidden");
+        updateDbBadge(false, "主控已登出");
+        showMasterLogin(message);
+      }
+
+      async function logoutMaster() {
+        if (!auth || !db || !activeHostSessionId) return;
+        const sessionId = activeHostSessionId;
+        const sessionRef = doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "host_session",
+          "current",
+        );
+        try {
+          await runTransaction(db, async (transaction) => {
+            const sessionSnapshot = await transaction.get(sessionRef);
+            if (
+              sessionSnapshot.exists() &&
+              sessionSnapshot.data().sessionId === sessionId
+            ) {
+              transaction.delete(sessionRef);
+            }
+          });
+        } catch (error) {
+          console.error("清除主控工作階段失敗:", error);
+        }
+        await handleHostSessionReplaced("已安全登出主控帳號。");
+      }
+
+      function updateDbBadge(connected, text) {
+        const dot = document.getElementById("db-status-dot");
+        const txt = document.getElementById("db-status-text");
+        const badge = document.getElementById("db-status-badge");
+
+        if (connected) {
+          dot.className =
+            "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping";
+          txt.textContent = text;
+          badge.className =
+            "flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100";
+        } else {
+          dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+          txt.textContent = text;
+          badge.className =
+            "flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-100";
+        }
+      }
+
+      // ================= 雲端即時監聽 =================
+      let unsubscribeGame = null;
+
+      function listenToGameStatus() {
+        if (!isFirebaseConnected || !db || !currentUser) return;
+        if (unsubscribeGame) unsubscribeGame();
+
+        // 符合安全規則路徑： artifacts/{appId}/public/data/game_state/current (雙數節點)
+        const gameRef = doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "game_state",
+          "current",
+        );
+
+        unsubscribeGame = onSnapshot(
+          gameRef,
+          (docSnap) => {
+            if (docSnap.exists()) {
+              syncStateWithCloud(docSnap.data());
+            }
+          },
+          (error) => {
+            console.error("資料庫同步失敗，請檢查規則配置:", error);
+            updateDbBadge(false, "雲端同步失敗，請檢查網路或權限");
+          },
+        );
+      }
+
+      function syncStateWithCloud(cloudState) {
+        gameState = cloudState;
+        if (currentRole === "master") {
+          updateMasterUI();
+        }
+        if (currentRole === "guest") {
+          updateGuestUI();
+        }
+        syncTimerBar();
+      }
+
+      function createInitialGameState() {
+        return {
+          currentStep: "lobby",
+          currentQuestionIdx: 0,
+          activeQuestion: null,
+          showAnswer: false,
+          timerEndTime: 0,
+          players: {}, // 使用 Map 去除陣列覆蓋衝突
+          lastUpdated: Date.now(),
+        };
+      }
+
+      async function resetCloudState() {
+        isRevealingAnswer = false;
+        const initialState = createInitialGameState();
+        if (!isFirebaseConnected || !db || !currentUser) {
+          gameState = initialState;
+          updateMasterUI();
+          updateGuestUI();
+          return;
+        }
+
+        try {
+          const gameRef = doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "game_state",
+            "current",
+          );
+          await setDoc(gameRef, initialState);
+        } catch (e) {
+          console.error("初始化資料庫狀態失敗:", e);
+        }
+      }
+
+      async function ensureGameStateExists() {
+        const gameRef = doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "game_state",
+          "current",
+        );
+        await runTransaction(db, async (transaction) => {
+          const gameSnapshot = await transaction.get(gameRef);
+          if (!gameSnapshot.exists()) {
+            transaction.set(gameRef, createInitialGameState());
+          }
+        });
+      }
+
+      async function updateCloudState(updates) {
+        if (!isFirebaseConnected || !db || !currentUser) {
+          const nextState = { ...gameState };
+          Object.entries(updates).forEach(([path, value]) => {
+            const segments = path.split(".");
+            let target = nextState;
+            segments.slice(0, -1).forEach((segment) => {
+              target[segment] = { ...(target[segment] || {}) };
+              target = target[segment];
+            });
+            target[segments[segments.length - 1]] = value;
+          });
+          gameState = { ...nextState, lastUpdated: Date.now() };
+          updateMasterUI();
+          updateGuestUI();
+          syncTimerBar();
+          return true;
+        }
+        try {
+          const gameRef = doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "game_state",
+            "current",
+          );
+          await updateDoc(gameRef, {
+            ...updates,
+            lastUpdated: Date.now(),
+          });
+          return true;
+        } catch (e) {
+          console.error("資料更新失敗:", e);
+          return false;
+        }
+      }
+
+      async function revealCurrentAnswer() {
+        if (gameState.showAnswer || isRevealingAnswer) return;
+        const question = localQuestions[gameState.currentQuestionIdx];
+        if (!question) return;
+
+        isRevealingAnswer = true;
+        const questionStartTime =
+          gameState.timerEndTime - WEDDING_CONFIG.countdownSeconds * 1000;
+        const scoreUpdates = {};
+
+        Object.entries(gameState.players || {}).forEach(([uid, player]) => {
+          if (
+            !isAnswerCorrect(question, player.currentAnswer) ||
+            !player.answerTime
+          ) {
+            return;
+          }
+          const elapsed = Math.max(
+            0,
+            (player.answerTime - questionStartTime) / 1000,
+          );
+          const timeBonus = Math.max(0, Math.round(50 - elapsed * 2.5));
+          scoreUpdates[`players.${uid}.score`] =
+            (Number(player.score) || 0) + 100 + timeBonus;
+        });
+
+        const saved = await updateCloudState({
+          showAnswer: true,
+          activeQuestion: getQuestionForSync(question, true),
+          ...scoreUpdates,
+        });
+        if (!saved) isRevealingAnswer = false;
+      }
+
+      function setupMockEnvironment() {
+        if (
+          currentRole === "master" &&
+          Object.keys(gameState.players).length === 0
+        ) {
+          gameState.players = {
+            mock_groom: {
+              name: "新郎昶瑋",
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: "mock_groom",
+            },
+            mock_bride: {
+              name: "新娘俞蕙",
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: "mock_bride",
+            },
+            mock_maid: {
+              name: "伴娘小真",
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: "mock_maid",
+            },
+          };
+          updateMasterUI();
+        }
+      }
+
+      // ================= 角色判定與路由 =================
+      function determineRole() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (
+          urlParams.get("role") === "guest" ||
+          urlParams.get("guest") !== null
+        ) {
+          currentRole = "guest";
+          document.getElementById("screen-master").classList.add("hidden");
+          document.getElementById("screen-guest").classList.remove("hidden");
+          initGuestFlow();
+        } else {
+          currentRole = "master";
+          document
+            .getElementById("screen-master-login")
+            .classList.remove("hidden");
+          document.getElementById("screen-master").classList.add("hidden");
+          document.getElementById("screen-guest").classList.add("hidden");
+        }
+        renderCoupleSVGs();
+      }
+
+      function renderCoupleSVGs() {
+        const list = [
+          "couple-svg-lobby",
+          "couple-svg-quiz",
+          "couple-svg-ranking",
+          "couple-svg-login",
+          "couple-svg-wait",
+          "couple-svg-feedback",
+          "couple-svg-result",
+          "couple-svg-over",
+        ];
+        list.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = coupleSVG;
+        });
+      }
+
+      // ================= 大螢幕端主控邏輯 =================
+      function initMasterFlow() {
+        const joinUrl = `${window.location.origin}${window.location.pathname}?role=guest`;
+        document.getElementById("room-url-display").textContent = joinUrl;
+
+        document.getElementById("qrcode-canvas").innerHTML = "";
+        const qrSize =
+          window.innerWidth >= 1400
+            ? 260
+            : window.innerWidth >= 1100
+              ? 230
+              : 180;
+        new QRCode(document.getElementById("qrcode-canvas"), {
+          text: joinUrl,
+          width: qrSize,
+          height: qrSize,
+          colorDark: "#4a3e3d",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H,
+        });
+
+        const startButton = document.getElementById("btn-start-game");
+        startButton.onclick = async () => {
+          // 安全檢查：若題庫未成功讀取，絕不啟動
+          if (!isQuestionsLoaded || localQuestions.length === 0) {
+            showCustomAlert(
+              "外部題庫 JSON 載入失敗或無任何題目，系統已鎖定無法啟動問答！",
+              "⚠️ 無法開始遊戲",
+            );
+            return;
+          }
+          const playersList = Object.values(gameState.players || {});
+          if (playersList.length === 0) {
+            showCustomAlert(
+              "目前還沒有貴賓加入遊戲大廳唷！等候親友掃描登入再點擊開始吧。",
+            );
+            return;
+          }
+          const endTime = Date.now() + WEDDING_CONFIG.countdownSeconds * 1000;
+          isRevealingAnswer = false;
+          startButton.disabled = true;
+          const originalButtonContent = startButton.innerHTML;
+          startButton.innerHTML =
+            '<i class="fa-solid fa-spinner fa-spin mr-2"></i>同步題目中…';
+          try {
+            const saved = await updateCloudState({
+              currentStep: "quiz",
+              currentQuestionIdx: 0,
+              activeQuestion: getQuestionForSync(localQuestions[0]),
+              showAnswer: false,
+              timerEndTime: endTime,
+            });
+            if (!saved) {
+              showCustomAlert(
+                "題目無法同步到雲端，客人手機不會收到題目。請確認主控網路連線後再試一次。",
+                "⚠️ 題目同步失敗",
+              );
+            }
+          } finally {
+            startButton.disabled = false;
+            startButton.innerHTML = originalButtonContent;
+          }
+        };
+
+        document.getElementById("btn-show-answer").onclick =
+          revealCurrentAnswer;
+
+        document.getElementById("btn-next-question").onclick = async () => {
+          const nextIdx = gameState.currentQuestionIdx + 1;
+          if (nextIdx < localQuestions.length) {
+            const endTime = Date.now() + WEDDING_CONFIG.countdownSeconds * 1000;
+            isRevealingAnswer = false;
+
+            // 切換新題目時，將所有人答題紀錄一併原子性重置，讓各手機自動亮起按鈕！
+            const resetPlayers = {};
+            Object.keys(gameState.players || {}).forEach((uid) => {
+              resetPlayers[uid] = {
+                ...gameState.players[uid],
+                currentAnswer: -1,
+                answerTime: null,
+              };
+            });
+
+            const saved = await updateCloudState({
+              currentStep: "quiz",
+              currentQuestionIdx: nextIdx,
+              activeQuestion: getQuestionForSync(localQuestions[nextIdx]),
+              showAnswer: false,
+              timerEndTime: endTime,
+              players: resetPlayers,
+            });
+            if (!saved) {
+              showCustomAlert(
+                "下一題無法同步到雲端，客人手機不會收到新題目。請確認主控網路連線後再試一次。",
+                "⚠️ 題目同步失敗",
+              );
+            }
+          }
+        };
+
+        document.getElementById("btn-show-ranking").onclick = () => {
+          updateCloudState({ currentStep: "ranking" });
+        };
+
+        document.getElementById("btn-restart-game").onclick = () => {
+          showCustomConfirm(
+            "您確定要清除當前所有分數，並重新回到大廳嗎？",
+            () => {
+              resetCloudState();
+            },
+          );
+        };
+      }
+
+      // ================= 倒數與計時器處理 =================
+      function syncTimerBar() {
+        if (timerInterval) clearInterval(timerInterval);
+        if (gameState.currentStep !== "quiz" || gameState.showAnswer) return;
+
+        timerInterval = setInterval(() => {
+          const now = Date.now();
+          const total = WEDDING_CONFIG.countdownSeconds * 1000;
+          const remaining = Math.max(0, gameState.timerEndTime - now);
+          const percent = (remaining / total) * 100;
+
+          const bar = document.getElementById("quiz-progress-bar");
+          const txt = document.getElementById("quiz-countdown");
+          const guestTimer = document.getElementById("guest-quiz-timer");
+
+          if (bar) bar.style.width = `${percent}%`;
+
+          const secondsLeft = Math.ceil(remaining / 1000);
+          if (txt) txt.textContent = `倒數 ${secondsLeft} 秒`;
+          if (guestTimer) guestTimer.textContent = `倒數 ${secondsLeft} 秒`;
+
+          if (remaining === 0) {
+            clearInterval(timerInterval);
+            if (currentRole === "master") {
+              revealCurrentAnswer();
+            }
+          }
+        }, 100);
+      }
+
+      // ================= UI 更新渲染引擎 =================
+      function updateMasterUI() {
+        const lobbySec = document.getElementById("master-lobby");
+        const quizSec = document.getElementById("master-quiz");
+        const rankSec = document.getElementById("master-ranking");
+
+        if (gameState.currentStep === "lobby") {
+          lobbySec.classList.remove("hidden");
+          quizSec.classList.add("hidden");
+          rankSec.classList.add("hidden");
+          renderLobbyPlayers();
+        } else if (gameState.currentStep === "quiz") {
+          lobbySec.classList.add("hidden");
+          quizSec.classList.remove("hidden");
+          rankSec.classList.add("hidden");
+          renderQuizPage();
+        } else if (gameState.currentStep === "ranking") {
+          lobbySec.classList.add("hidden");
+          quizSec.classList.add("hidden");
+          rankSec.classList.remove("hidden");
+          renderLeaderboard();
+        }
+      }
+
+      function renderLobbyPlayers() {
+        const container = document.getElementById("lobby-players-container");
+        const countSpan = document.getElementById("lobby-count");
+        if (!container || !countSpan) return;
+
+        const playersList = Object.values(gameState.players || {});
+        countSpan.textContent = playersList.length;
+
+        if (playersList.length === 0) {
+          container.innerHTML = `
+            <div class="w-full text-center text-[#9b7773] bg-white/70 border border-rose-100 rounded-xl py-5 text-xs" id="no-players-hint">
+                <i class="fa-solid fa-spinner animate-spin mr-1 text-rose-300"></i> 等待賓客加入中...
+            </div>
+          `;
+        } else {
+          container.innerHTML = "";
+          playersList.forEach((p) => {
+            const bubble = document.createElement("div");
+            bubble.className =
+              "px-4 py-2 bg-white/90 border border-[#e2c7b2] text-[#5c4a42] font-semibold rounded-full shadow-sm flex items-center gap-2";
+            bubble.textContent = `💌 ${p.name}`;
+            container.appendChild(bubble);
+          });
+        }
+      }
+
+      function renderQuizPage() {
+        if (localQuestions.length === 0) return;
+        const currentQ = localQuestions[gameState.currentQuestionIdx];
+
+        document.getElementById("quiz-question-index").textContent =
+          `Q${gameState.currentQuestionIdx + 1}`;
+        document.getElementById("quiz-question-title").textContent =
+          currentQ.title;
+
+        for (let i = 0; i < 4; i++) {
+          document.getElementById(`option-text-${i}`).textContent =
+            currentQ.options[i];
+          const box = document.getElementById(`option-box-${i}`);
+          box.className =
+            "relative isolate overflow-hidden min-h-[104px] p-5 bg-white border border-[#e2c7b2] rounded-2xl flex items-center gap-4 transition-all duration-300";
+          if (!gameState.showAnswer) {
+            const fill = document.getElementById(`option-fill-${i}`);
+            fill.style.width = "0%";
+            delete fill.dataset.share;
+            document
+              .getElementById(`option-stats-${i}`)
+              .classList.add("hidden");
+            const correctBadge = document.getElementById(
+              `option-correct-badge-${i}`,
+            );
+            correctBadge.classList.add("hidden");
+            correctBadge.classList.remove("flex");
+            correctBadge.classList.remove("correct-answer-badge");
+          }
+        }
+
+        const playersList = Object.values(gameState.players || {});
+        const submittedCount = playersList.filter(
+          (p) => p.currentAnswer !== undefined && p.currentAnswer !== -1,
+        ).length;
+        document.getElementById("quiz-submit-count").textContent =
+          submittedCount;
+        document.getElementById("quiz-total-players").textContent =
+          playersList.length;
+        renderRoundLeaderboard(playersList, gameState.showAnswer);
+
+        const btnShowAnswer = document.getElementById("btn-show-answer");
+        const btnNext = document.getElementById("btn-next-question");
+        const btnRank = document.getElementById("btn-show-ranking");
+        const explanationBox = document.getElementById("explanation-box");
+
+        if (gameState.showAnswer) {
+          const answerCounts = [0, 0, 0, 0];
+          playersList.forEach((player) => {
+            if (
+              Number.isInteger(player.currentAnswer) &&
+              player.currentAnswer >= 0 &&
+              player.currentAnswer < answerCounts.length
+            ) {
+              answerCounts[player.currentAnswer] += 1;
+            }
+          });
+          const submittedAnswers = answerCounts.reduce(
+            (total, count) => total + count,
+            0,
+          );
+
+          for (let i = 0; i < 4; i++) {
+            const box = document.getElementById(`option-box-${i}`);
+            const fill = document.getElementById(`option-fill-${i}`);
+            const count = answerCounts[i];
+            const percentage = submittedAnswers
+              ? Math.round((count / submittedAnswers) * 100)
+              : 0;
+
+            document.getElementById(`option-count-${i}`).textContent = count;
+            document.getElementById(`option-percent-${i}`).textContent =
+              `${percentage}%`;
+            document
+              .getElementById(`option-stats-${i}`)
+              .classList.remove("hidden");
+
+            if (fill.dataset.share !== String(percentage)) {
+              const isFirstReveal = fill.dataset.share === undefined;
+              fill.dataset.share = String(percentage);
+              if (isFirstReveal) fill.style.width = "0%";
+              requestAnimationFrame(() => {
+                fill.style.width = `${percentage}%`;
+              });
+            }
+
+            if (isAnswerCorrect(currentQ, i)) {
+              const correctBadge = document.getElementById(
+                `option-correct-badge-${i}`,
+              );
+              if (correctBadge.classList.contains("hidden")) {
+                correctBadge.classList.remove("hidden");
+                correctBadge.classList.add("flex");
+                requestAnimationFrame(() => {
+                  correctBadge.classList.add("correct-answer-badge");
+                });
+              }
+              box.className =
+                "relative isolate overflow-hidden min-h-[104px] p-5 bg-white border border-[#e2c7b2] rounded-2xl flex items-center gap-4 transition-all duration-300";
+            } else {
+              box.className =
+                "relative isolate overflow-hidden min-h-[104px] p-5 bg-gray-50 border border-gray-200 rounded-2xl flex items-center gap-4 transition-all duration-300";
+            }
+          }
+          btnShowAnswer.classList.add("hidden");
+          explanationBox.classList.remove("hidden");
+          document.getElementById("explanation-text").textContent =
+            currentQ.explanation;
+
+          if (gameState.currentQuestionIdx === localQuestions.length - 1) {
+            btnNext.classList.add("hidden");
+            btnRank.classList.remove("hidden");
+          } else {
+            btnNext.classList.remove("hidden");
+            btnRank.classList.add("hidden");
+          }
+        } else {
+          btnShowAnswer.classList.remove("hidden");
+          btnNext.classList.add("hidden");
+          btnRank.classList.add("hidden");
+          explanationBox.classList.add("hidden");
+        }
+      }
+
+      function renderRoundLeaderboard(playersList, animateReorder = false) {
+        const listContainer = document.getElementById("round-ranking-list");
+        const count = document.getElementById("round-ranking-count");
+        if (!listContainer || !count) return;
+
+        const sorted = [...playersList].sort(
+          (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0),
+        );
+        count.textContent = sorted.length;
+
+        if (sorted.length === 0) {
+          listContainer.replaceChildren();
+          listContainer.dataset.signature = "empty";
+          listContainer.innerHTML =
+            '<p class="text-center text-xs text-[#8c7466] py-5">等待貴賓加入...</p>';
+          return;
+        }
+
+        const signature = sorted
+          .map(
+            (player) =>
+              `${player.uid || player.name}:${player.name}:${Number(player.score) || 0}`,
+          )
+          .join("|");
+        if (listContainer.dataset.signature === signature) return;
+
+        const previousPositions = new Map();
+        listContainer.querySelectorAll("[data-player-key]").forEach((row) => {
+          previousPositions.set(
+            row.dataset.playerKey,
+            row.getBoundingClientRect().top,
+          );
+        });
+        const fragment = document.createDocumentFragment();
+
+        sorted.forEach((player, index) => {
+          const row = document.createElement("div");
+          row.className =
+            "rank-row flex items-center justify-between gap-2 bg-white/90 border border-[#e2c7b2]/60 rounded-xl px-3 py-2 shadow-sm";
+          row.dataset.playerKey = String(player.uid || player.name || index);
+
+          const identity = document.createElement("div");
+          identity.className = "min-w-0 flex items-center gap-2";
+          const rank = document.createElement("span");
+          rank.className =
+            "w-7 h-7 shrink-0 rounded-full bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/70 text-xs font-black flex items-center justify-center";
+          const playerScore = Number(player.score) || 0;
+          const rankNumber =
+            1 +
+            sorted.filter((other) => (Number(other.score) || 0) > playerScore)
+              .length;
+          rank.textContent =
+            rankNumber === 1
+              ? "🥇"
+              : rankNumber === 2
+                ? "🥈"
+                : rankNumber === 3
+                  ? "🥉"
+                  : `${rankNumber}`;
+          const name = document.createElement("span");
+          name.className = "truncate text-sm font-semibold text-[#5c4a42]";
+          name.textContent = player.name || "幸福貴賓";
+          identity.append(rank, name);
+
+          const score = document.createElement("span");
+          score.className =
+            "shrink-0 text-xs bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/40 px-2.5 py-1 rounded-full font-bold";
+          score.textContent = `${Number(player.score) || 0} pt`;
+          row.append(identity, score);
+          fragment.appendChild(row);
+        });
+
+        listContainer.replaceChildren(fragment);
+        listContainer.dataset.signature = signature;
+
+        const rows = [...listContainer.querySelectorAll("[data-player-key]")];
+        if (!animateReorder) {
+          rows.forEach((row) => {
+            row.style.transform = "";
+            row.style.opacity = "1";
+          });
+          return;
+        }
+
+        rows.forEach((row) => {
+          const previousTop = previousPositions.get(row.dataset.playerKey);
+          const currentTop = row.getBoundingClientRect().top;
+          const offset =
+            previousTop === undefined ? 18 : previousTop - currentTop;
+          row.style.transition = "none";
+          row.style.transform = `translateY(${offset}px)`;
+          row.style.opacity = previousTop === undefined ? "0.55" : "1";
+        });
+
+        // Force the start positions to be applied before transitioning to the new sorted order.
+        listContainer.getBoundingClientRect();
+        requestAnimationFrame(() => {
+          rows.forEach((row) => {
+            row.style.transition = "";
+            row.style.transform = "translateY(0)";
+            row.style.opacity = "1";
+            row.classList.add("is-moving");
+            row.addEventListener(
+              "transitionend",
+              () => row.classList.remove("is-moving"),
+              { once: true },
+            );
+          });
+        });
+      }
+
+      function renderLeaderboard() {
+        const playersList = Object.values(gameState.players || {});
+        const sorted = [...playersList].sort((a, b) => b.score - a.score);
+        const listContainer = document.getElementById("ranking-list");
+        listContainer.innerHTML = "";
+
+        const limit = Math.min(10, sorted.length);
+        if (limit === 0) {
+          listContainer.innerHTML = `<p class="text-center text-xs text-[#8c7466] py-6">目前尚未有貴賓得分紀錄</p>`;
+          return;
+        }
+
+        for (let i = 0; i < limit; i++) {
+          const rankItem = document.createElement("div");
+          const playerScore = Number(sorted[i].score) || 0;
+          const rankNumber =
+            1 +
+            sorted.filter((player) => (Number(player.score) || 0) > playerScore)
+              .length;
+          let trophy =
+            rankNumber === 1
+              ? `🥇`
+              : rankNumber === 2
+                ? `🥈`
+                : rankNumber === 3
+                  ? `🥉`
+                  : `<span class="w-6 h-6 rounded-full bg-[#fbf4ee] border border-[#e2c7b2] text-xs font-bold flex items-center justify-center text-[#aa7c11]">${rankNumber}</span>`;
+
+          rankItem.className =
+            "flex justify-between items-center bg-white/80 p-3.5 rounded-xl border border-[#e2c7b2]/60 shadow-sm animate-fade-in";
+          const left = document.createElement("div");
+          left.className = "flex items-center gap-3";
+          const trophyElement = document.createElement("span");
+          trophyElement.className = "text-xl";
+          trophyElement.textContent = trophy.replace(/<[^>]*>/g, "");
+          if (trophy.includes("<")) {
+            trophyElement.className =
+              "w-6 h-6 rounded-full bg-[#fbf4ee] border border-[#e2c7b2] text-xs font-bold flex items-center justify-center text-[#aa7c11]";
+          }
+          const playerName = document.createElement("span");
+          playerName.className = "font-bold text-[#5c4a42]";
+          playerName.textContent = sorted[i].name || "幸福貴賓";
+          left.append(trophyElement, playerName);
+          const score = document.createElement("span");
+          score.className =
+            "text-xs bg-[#fbf4ee] text-[#aa7c11] border border-[#e2c7b2]/40 px-3 py-1 rounded-full font-bold";
+          score.textContent = `${sorted[i].score} pt`;
+          rankItem.append(left, score);
+          listContainer.appendChild(rankItem);
+        }
+      }
+
+      // ================= 賓客端手機控制流 =================
+      function initGuestFlow() {
+        const randQuote = quotes[Math.floor(Math.random() * quotes.length)];
+        document.getElementById("wedding-quote").textContent = randQuote;
+
+        document.getElementById("btn-join-wedding").onclick = async () => {
+          const nameInput = document
+            .getElementById("input-guest-name")
+            .value.trim();
+          if (!nameInput) {
+            showCustomAlert("請先填入您的幸福暱稱，才能讓新人看見你唷！");
+            return;
+          }
+
+          const myUid = currentUser ? currentUser.uid : "local_" + Date.now();
+
+          // 去中心化寫入 Uid Map：免去重複覆蓋的痛苦
+          if (isFirebaseConnected && db) {
+            const gameRef = doc(
+              db,
+              "artifacts",
+              appId,
+              "public",
+              "data",
+              "game_state",
+              "current",
+            );
+            try {
+              await runTransaction(db, async (transaction) => {
+                const snapshot = await transaction.get(gameRef);
+                const latestGameState = snapshot.exists()
+                  ? snapshot.data()
+                  : gameState;
+                myGuestName = createUniqueGuestName(
+                  nameInput,
+                  latestGameState.players || {},
+                  myUid,
+                );
+                const updatePayload = {};
+                updatePayload[`players.${myUid}`] = {
+                  name: myGuestName,
+                  score: 0,
+                  currentAnswer: -1,
+                  answerTime: null,
+                  uid: myUid,
+                };
+                transaction.update(gameRef, updatePayload);
+              });
+              document.getElementById("guest-my-name").textContent =
+                myGuestName;
+            } catch (error) {
+              console.error("賓客加入失敗:", error);
+              myGuestName = "";
+              document.getElementById("guest-my-name").textContent = "尚未登入";
+              showCustomAlert(
+                "目前連線較忙，尚未成功加入。請稍候片刻後再試一次。",
+              );
+              return;
+            }
+          } else {
+            myGuestName = createUniqueGuestName(
+              nameInput,
+              gameState.players || {},
+              myUid,
+            );
+            document.getElementById("guest-my-name").textContent = myGuestName;
+            gameState.players[myUid] = {
+              name: myGuestName,
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: myUid,
+            };
+            updateGuestUI();
+          }
+
+          document.getElementById("guest-login").classList.add("hidden");
+          document.getElementById("guest-waiting").classList.remove("hidden");
+        };
+      }
+
+      window.submitAnswer = async function (optionIndex) {
+        if (myCurrentAnswer !== -1) return;
+
+        myCurrentAnswer = optionIndex;
+        const myUid = currentUser ? currentUser.uid : "local_test";
+
+        if (isFirebaseConnected && db) {
+          const gameRef = doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "game_state",
+            "current",
+          );
+          const updatePayload = {};
+          updatePayload[`players.${myUid}.currentAnswer`] = optionIndex;
+          updatePayload[`players.${myUid}.answerTime`] = Date.now();
+          try {
+            await updateDoc(gameRef, updatePayload);
+          } catch (error) {
+            console.error("答案送出失敗:", error);
+            myCurrentAnswer = -1;
+            await updateGuestUI();
+            if (!gameState.showAnswer) {
+              showCustomAlert("答案沒有成功送出，請確認網路後再選一次。");
+            }
+            return;
+          }
+        } else {
+          if (gameState.players[myUid]) {
+            gameState.players[myUid].currentAnswer = optionIndex;
+            gameState.players[myUid].answerTime = Date.now();
+          }
+          updateGuestUI();
+        }
+
+        await updateGuestUI();
+      };
+
+      const guestOptionsContainer = document.getElementById(
+        "guest-options-container",
+      );
+      const clearGuestOptionHoverReset = (event) => {
+        if (event.pointerType === "mouse") {
+          guestOptionsContainer.classList.remove("guest-options-reset");
+        }
+      };
+      guestOptionsContainer.addEventListener(
+        "pointermove",
+        clearGuestOptionHoverReset,
+      );
+      guestOptionsContainer.addEventListener(
+        "pointerdown",
+        clearGuestOptionHoverReset,
+      );
+
+      // 核心安全狀態機：包含自動重連、去中心化算分、以及毫秒級題目切換同步！
+      async function updateGuestUI() {
+        const loginSec = document.getElementById("guest-login");
+        const waitSec = document.getElementById("guest-waiting");
+        const quizSec = document.getElementById("guest-quiz");
+        const feedbackSec = document.getElementById("guest-feedback");
+        const resultSec = document.getElementById("guest-result");
+        const overSec = document.getElementById("guest-game-over");
+
+        const myUid = currentUser ? currentUser.uid : "local_test";
+
+        // 【重整恢復機制】：如果手機重整導致本機記憶消失，而雲端資料庫中仍存有此 UID 紀錄，自動無痛還原登入
+        if (!myGuestName && gameState.players && gameState.players[myUid]) {
+          myGuestName = gameState.players[myUid].name;
+          document.getElementById("guest-my-name").textContent = myGuestName;
+
+          // 還原該玩家本題作答狀態
+          lastActiveQuestionIdx = gameState.currentQuestionIdx;
+          if (gameState.players[myUid].currentAnswer !== undefined) {
+            myCurrentAnswer = gameState.players[myUid].currentAnswer;
+          }
+        }
+
+        // 如果主控端重置了遊戲（清空了所有人），本地端同步清空返回登入
+        if (
+          myGuestName &&
+          gameState.currentStep === "lobby" &&
+          (!gameState.players || !gameState.players[myUid])
+        ) {
+          myGuestName = "";
+          myCurrentAnswer = -1;
+          lastActiveQuestionIdx = -1;
+          lastScoredQuestionIdx = -1;
+        }
+
+        if (!myGuestName) {
+          loginSec.classList.remove("hidden");
+          [waitSec, quizSec, feedbackSec, resultSec, overSec].forEach((el) =>
+            el.classList.add("hidden"),
+          );
+          return;
+        }
+
+        const myInfo = gameState.players ? gameState.players[myUid] : null;
+
+        if (myInfo) {
+          myScore = myInfo.score || 0;
+          document.getElementById("guest-my-score").textContent =
+            `${myScore} pt`;
+        }
+
+        // 【毫秒級切換下題重置邏輯】：由 Host 題號與本地紀錄指針比對判定
+        if (gameState.currentStep === "quiz" && !gameState.showAnswer) {
+          if (lastActiveQuestionIdx !== gameState.currentQuestionIdx) {
+            // 指針不同，意味著全新題目開始了！
+            lastActiveQuestionIdx = gameState.currentQuestionIdx;
+            myCurrentAnswer = -1; // 解鎖本機選擇
+            lastRoundScore = 0;
+            guestOptionsContainer.classList.add("guest-options-reset");
+          }
+          // 本地與雲端重置同步確認
+          if (myInfo && myInfo.currentAnswer === -1) {
+            myCurrentAnswer = -1;
+          }
+        }
+
+        if (gameState.currentStep === "lobby") {
+          loginSec.classList.add("hidden");
+          waitSec.classList.remove("hidden");
+          [quizSec, feedbackSec, resultSec, overSec].forEach((el) =>
+            el.classList.add("hidden"),
+          );
+          myCurrentAnswer = -1;
+          lastRoundScore = 0;
+          lastScoredQuestionIdx = -1;
+          lastActiveQuestionIdx = -1;
+        } else if (gameState.currentStep === "quiz") {
+          loginSec.classList.add("hidden");
+          waitSec.classList.add("hidden");
+          overSec.classList.add("hidden");
+
+          const currentQ =
+            gameState.activeQuestion ||
+            localQuestions[gameState.currentQuestionIdx];
+          if (!currentQ || !Array.isArray(currentQ.options)) {
+            loginSec.classList.add("hidden");
+            waitSec.classList.add("hidden");
+            feedbackSec.classList.add("hidden");
+            resultSec.classList.add("hidden");
+            quizSec.classList.remove("hidden");
+            document.getElementById("guest-question-title").textContent =
+              "題目同步中，請稍候…";
+            return;
+          }
+
+          if (!gameState.showAnswer) {
+            resultSec.classList.add("hidden");
+            if (myCurrentAnswer === -1) {
+              quizSec.classList.remove("hidden");
+              feedbackSec.classList.add("hidden");
+
+              document.getElementById("guest-question-index").textContent =
+                `Q${gameState.currentQuestionIdx + 1}`;
+              document.getElementById("guest-question-title").textContent =
+                currentQ.title;
+
+              for (let i = 0; i < 4; i++) {
+                document.getElementById(`guest-option-text-${i}`).textContent =
+                  currentQ.options[i];
+              }
+            } else {
+              quizSec.classList.add("hidden");
+              feedbackSec.classList.remove("hidden");
+            }
+          } else {
+            // 大螢幕揭曉答案階段 (各賓客手機個別計算，自行向自己的 Uid 格子原子更新，不干擾他人)
+            quizSec.classList.add("hidden");
+            feedbackSec.classList.add("hidden");
+            resultSec.classList.remove("hidden");
+
+            const isCorrect = isAnswerCorrect(currentQ, myCurrentAnswer);
+
+            // 確保每題在揭曉時，單台手機僅做一次加分寫入，杜絕網絡延遲重複加分
+            if (
+              isCorrect &&
+              lastScoredQuestionIdx < gameState.currentQuestionIdx
+            ) {
+              lastScoredQuestionIdx = gameState.currentQuestionIdx;
+
+              // The host commits all players' scores atomically with the reveal.
+              let timeBonus = 0;
+              if (myInfo && myInfo.answerTime) {
+                const elapsed = Math.max(
+                  0,
+                  (myInfo.answerTime -
+                    (gameState.timerEndTime -
+                      WEDDING_CONFIG.countdownSeconds * 1000)) /
+                    1000,
+                );
+                timeBonus = Math.max(0, Math.round(50 - elapsed * 2.5));
+              }
+              lastRoundScore = 100 + timeBonus;
+            } else if (
+              !isCorrect &&
+              lastScoredQuestionIdx < gameState.currentQuestionIdx
+            ) {
+              lastScoredQuestionIdx = gameState.currentQuestionIdx;
+              lastRoundScore = 0;
+            }
+
+            const optNames = ["A", "B", "C", "D"];
+            const resultIcon = document.getElementById("result-status-icon");
+            const resultTitle = document.getElementById("result-status-title");
+            const resultScoreText = document.getElementById(
+              "result-status-score",
+            );
+
+            if (isCorrect) {
+              resultIcon.textContent = "🎉";
+              resultIcon.className =
+                "w-16 h-16 rounded-full flex items-center justify-center text-3xl shadow-md bg-emerald-50 text-emerald-600 border border-emerald-100 animate-bounce";
+              resultTitle.textContent = "超讚！答對了";
+            } else {
+              resultIcon.textContent = "💡";
+              resultIcon.className =
+                "w-16 h-16 rounded-full flex items-center justify-center text-3xl shadow-md bg-red-50 text-red-500 border border-red-100";
+              resultTitle.textContent = "哎呀！答錯了";
+            }
+
+            resultScoreText.textContent = `+${lastRoundScore} pt`;
+            document.getElementById("guest-total-score").textContent =
+              `累積 ${myScore} pt`;
+
+            const standings = Object.entries(gameState.players || {})
+              .map(([uid, player]) => [
+                uid,
+                uid === myUid
+                  ? {
+                      ...player,
+                      score: Math.max(Number(player.score) || 0, myScore),
+                    }
+                  : player,
+              ])
+              .sort(
+                ([, playerA], [, playerB]) =>
+                  (Number(playerB.score) || 0) - (Number(playerA.score) || 0),
+              );
+            const currentPlayerScore = Math.max(
+              Number(gameState.players[myUid]?.score) || 0,
+              myScore,
+            );
+            const currentRank =
+              1 +
+              standings.filter(
+                ([, player]) =>
+                  (Number(player.score) || 0) > currentPlayerScore,
+              ).length;
+            document.getElementById("guest-current-rank").textContent =
+              currentRank > 0
+                ? `目前排名第 ${currentRank} 名 / 共 ${standings.length} 位`
+                : "排名同步中…";
+            const correctAnswers = Array.isArray(currentQ.answers)
+              ? currentQ.answers
+              : [currentQ.answer];
+            document.getElementById("result-correct-answer").textContent =
+              `正確答案是： ${correctAnswers
+                .map(
+                  (answerIndex) =>
+                    `【${optNames[answerIndex]}】 ${currentQ.options[answerIndex]}`,
+                )
+                .join("、")}`;
+            document.getElementById("guest-result-explanation").textContent =
+              isCorrect
+                ? currentQ.explanation
+                : currentQ.fail_explanation || currentQ.explanation;
+          }
+        } else if (gameState.currentStep === "ranking") {
+          [loginSec, waitSec, quizSec, feedbackSec, resultSec].forEach((el) =>
+            el.classList.add("hidden"),
+          );
+          overSec.classList.remove("hidden");
+          document.getElementById("guest-final-score").textContent =
+            `${myScore} pt`;
+        }
+      }
+
+      // ================= 櫻花飄落特效 =================
+      function createSakura() {
+        const container = document.getElementById("sakura-container");
+        if (!container) return;
+        const size = Math.random() * 15 + 8;
+        const petal = document.createElement("div");
+        petal.classList.add("cherry-blossom");
+        petal.style.width = `${size}px`;
+        petal.style.height = `${size}px`;
+        petal.style.left = `${Math.random() * 100}vw`;
+        petal.style.animationDuration = `${Math.random() * 5 + 5}s`;
+        container.appendChild(petal);
+
+        setTimeout(() => {
+          petal.remove();
+        }, 10000);
+      }
+
+      // ================= 整合式安全啟動器 =================
+      let appStarted = false;
+      async function startApp() {
+        if (appStarted) return;
+        appStarted = true;
+        setInterval(createSakura, 350);
+        determineRole();
+        await loadQuestions();
+        await initFirebase();
+      }
+
+      if (
+        document.readyState === "complete" ||
+        document.readyState === "interactive"
+      ) {
+        startApp();
+      } else {
+        window.addEventListener("DOMContentLoaded", startApp);
+      }
+    </script>
+  </body>
+</html>
+>>>>>>> parent of 5243f75 (Update index.html)
 =======
 <!doctype html>
 <html lang="zh-TW">
