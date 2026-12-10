@@ -1033,11 +1033,6 @@
       import {
         getFirestore,
         doc,
-        collection,
-        getDocs,
-        getDoc,
-        deleteField,
-        writeBatch,
         setDoc,
         updateDoc,
         onSnapshot,
@@ -1163,14 +1158,12 @@
         currentQuestionIdx: 0,
         activeQuestion: null,
         showAnswer: false,
-        scoresReady: true,
         timerEndTime: 0,
-        players: {}, // 本機快取；玩家資料獨立存放於 players 子集合
+        players: {}, // 使用 Map 避免 400 人覆蓋衝突
         lastUpdated: Date.now(),
       };
 
       let myGuestName = "";
-      let hasSeenMyPlayerDoc = false;
       let myScore = 0;
       let lastRoundScore = 0;
       let myCurrentAnswer = -1;
@@ -1265,10 +1258,7 @@
             jsonUrl = "questions.json"; // 備用相對路徑
           }
 
-          const response = await fetch(jsonUrl, {
-            cache: "no-store",
-            headers: { "Cache-Control": "no-cache" },
-          });
+          const response = await fetch(jsonUrl);
           if (response.ok) {
             const loaded = await response.json();
             if (Array.isArray(loaded) && loaded.length > 0) {
@@ -1408,7 +1398,6 @@
           await credential.user.getIdToken(true);
 
           await ensureGameStateExists();
-          await migrateLegacyPlayersToCollection();
 
           const sessionId =
             globalThis.crypto?.randomUUID?.() ||
@@ -1563,83 +1552,6 @@
 
       // ================= 雲端即時監聽 =================
       let unsubscribeGame = null;
-      let unsubscribePlayers = null;
-      let unsubscribeMyPlayer = null;
-
-      function getGameRef() {
-        return doc(db, "artifacts", appId, "public", "data", "game_state", "current");
-      }
-
-      function getPlayersCollectionRef() {
-        return collection(db, "artifacts", appId, "public", "data", "players");
-      }
-
-      function normalizePlayerAnswers(players, questionIdx) {
-        const normalized = {};
-        Object.entries(players || {}).forEach(([uid, player]) => {
-          const isCurrentQuestion = Number(player.answerQuestionIdx) === Number(questionIdx);
-          normalized[uid] = {
-            ...player,
-            currentAnswer: isCurrentQuestion ? Number(player.currentAnswer ?? -1) : -1,
-            answerTime: isCurrentQuestion ? (player.answerTime ?? null) : null,
-          };
-        });
-        return normalized;
-      }
-
-      function listenToPlayers() {
-        if (!isFirebaseConnected || !db || !currentUser) return;
-        if (currentRole === "master") {
-          if (unsubscribePlayers) unsubscribePlayers();
-          unsubscribePlayers = onSnapshot(
-            getPlayersCollectionRef(),
-            (snapshot) => {
-              const rawPlayers = {};
-              snapshot.forEach((playerDoc) => { rawPlayers[playerDoc.id] = playerDoc.data(); });
-              gameState.players = normalizePlayerAnswers(rawPlayers, gameState.currentQuestionIdx);
-              updateMasterUI();
-            },
-            (error) => {
-              console.error("玩家名單同步失敗:", error);
-              updateDbBadge(false, "玩家名單同步失敗，請檢查網路或權限");
-            },
-          );
-          return;
-        }
-
-        // Guests subscribe only to their own document. This avoids broadcasting
-        // every other guest's answer to all 300 phones.
-        if (unsubscribeMyPlayer) unsubscribeMyPlayer();
-        const myPlayerRef = doc(getPlayersCollectionRef(), currentUser.uid);
-        unsubscribeMyPlayer = onSnapshot(
-          myPlayerRef,
-          (playerSnapshot) => {
-            const nextPlayers = { ...(gameState.players || {}) };
-            if (playerSnapshot.exists()) {
-              hasSeenMyPlayerDoc = true;
-              nextPlayers[currentUser.uid] = normalizePlayerAnswers(
-                { [currentUser.uid]: playerSnapshot.data() },
-                gameState.currentQuestionIdx,
-              )[currentUser.uid];
-            } else {
-              delete nextPlayers[currentUser.uid];
-              if (hasSeenMyPlayerDoc && gameState.currentStep === "lobby") {
-                myGuestName = "";
-                myCurrentAnswer = -1;
-                lastActiveQuestionIdx = -1;
-                lastScoredQuestionIdx = -1;
-                hasSeenMyPlayerDoc = false;
-              }
-            }
-            gameState.players = nextPlayers;
-            updateGuestUI();
-          },
-          (error) => {
-            console.error("個人玩家資料同步失敗:", error);
-            updateDbBadge(false, "個人資料同步失敗，請檢查網路或權限");
-          },
-        );
-      }
 
       function listenToGameStatus() {
         if (!isFirebaseConnected || !db || !currentUser) return;
@@ -1659,23 +1571,19 @@
         unsubscribeGame = onSnapshot(
           gameRef,
           (docSnap) => {
-            if (docSnap.exists()) syncStateWithCloud(docSnap.data());
+            if (docSnap.exists()) {
+              syncStateWithCloud(docSnap.data());
+            }
           },
           (error) => {
             console.error("資料庫同步失敗，請檢查規則配置:", error);
             updateDbBadge(false, "雲端同步失敗，請檢查網路或權限");
           },
         );
-        listenToPlayers();
       }
 
       function syncStateWithCloud(cloudState) {
-        gameState = {
-          ...createInitialGameState(),
-          ...cloudState,
-          players: normalizePlayerAnswers(gameState.players || {}, cloudState.currentQuestionIdx ?? 0),
-          scoresReady: cloudState.scoresReady !== false,
-        };
+        gameState = cloudState;
         if (currentRole === "master") {
           updateMasterUI();
         }
@@ -1691,8 +1599,8 @@
           currentQuestionIdx: 0,
           activeQuestion: null,
           showAnswer: false,
-          scoresReady: true,
           timerEndTime: 0,
+          players: {}, // 使用 Map 去除陣列覆蓋衝突
           lastUpdated: Date.now(),
         };
       }
@@ -1708,49 +1616,19 @@
         }
 
         try {
-          // Reset game state and remove old player documents in bounded batches.
-          const playersSnapshot = await getDocs(getPlayersCollectionRef());
-          const docs = playersSnapshot.docs;
-          for (let offset = 0; offset < docs.length; offset += 450) {
-            const batch = writeBatch(db);
-            docs.slice(offset, offset + 450).forEach((playerDoc) => batch.delete(playerDoc.ref));
-            await batch.commit();
-          }
-          await setDoc(getGameRef(), initialState);
+          const gameRef = doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "game_state",
+            "current",
+          );
+          await setDoc(gameRef, initialState);
         } catch (e) {
           console.error("初始化資料庫狀態失敗:", e);
-          showCustomAlert("重設遊戲失敗，請確認網路與 Firestore 權限。", "重設失敗");
         }
-      }
-
-      async function migrateLegacyPlayersToCollection() {
-        if (!db) return;
-        const gameRef = getGameRef();
-        const snapshot = await getDoc(gameRef);
-        if (!snapshot.exists()) return;
-        const legacyPlayers = snapshot.data().players;
-        if (!legacyPlayers || typeof legacyPlayers !== "object" || Array.isArray(legacyPlayers)) return;
-        const entries = Object.entries(legacyPlayers);
-        for (let offset = 0; offset < entries.length; offset += 400) {
-          const batch = writeBatch(db);
-          entries.slice(offset, offset + 400).forEach(([uid, player]) => {
-            const playerRef = doc(getPlayersCollectionRef(), uid);
-            batch.set(playerRef, {
-              ...player,
-              uid,
-              answerQuestionIdx: Number.isInteger(player.answerQuestionIdx)
-                ? player.answerQuestionIdx
-                : (Number.isInteger(player.currentAnswer) && player.currentAnswer >= 0 ? snapshot.data().currentQuestionIdx : -1),
-              lastRoundScore: Number(player.lastRoundScore) || 0,
-              lastScoredQuestionIdx: Number.isInteger(player.lastScoredQuestionIdx) ? player.lastScoredQuestionIdx : -1,
-              rank: Number(player.rank) || 0,
-              totalPlayers: Number(player.totalPlayers) || 0,
-            }, { merge: true });
-          });
-          if (offset + 400 >= entries.length) batch.update(gameRef, { players: deleteField(), lastUpdated: Date.now() });
-          await batch.commit();
-        }
-        if (entries.length === 0) await updateDoc(gameRef, { players: deleteField(), lastUpdated: Date.now() });
       }
 
       async function ensureGameStateExists() {
@@ -1811,117 +1689,68 @@
       }
 
       async function revealCurrentAnswer() {
-        if (isRevealingAnswer) return;
-        const questionIdx = gameState.currentQuestionIdx;
-        const publishedQuestion = gameState.activeQuestion;
-        const answerKeyQuestion = localQuestions[questionIdx];
-        if (!publishedQuestion || !answerKeyQuestion) {
-          showCustomAlert("目前題目尚未完整同步，暫時無法公布答案。", "題目同步異常");
-          return;
-        }
-        if (publishedQuestion.title !== answerKeyQuestion.title ||
-            JSON.stringify(publishedQuestion.options) !== JSON.stringify(answerKeyQuestion.options)) {
-          showCustomAlert("Host 題庫與雲端題目不一致，已停止結算。", "題庫版本不一致");
-          return;
-        }
+        if (gameState.showAnswer || isRevealingAnswer) return;
+        const question = localQuestions[gameState.currentQuestionIdx];
+        if (!question) return;
 
         isRevealingAnswer = true;
-        try {
-          const revealedQuestion = {
-            ...publishedQuestion,
-            answer: answerKeyQuestion.answer,
-            ...(Array.isArray(answerKeyQuestion.answers) ? { answers: answerKeyQuestion.answers } : {}),
-            explanation: answerKeyQuestion.explanation || "",
-            fail_explanation: answerKeyQuestion.fail_explanation || "",
-          };
+        const questionStartTime =
+          gameState.timerEndTime - WEDDING_CONFIG.countdownSeconds * 1000;
+        const scoreUpdates = {};
 
-          if (!isFirebaseConnected || !db) {
-            const startTime = Number(gameState.timerEndTime) - WEDDING_CONFIG.countdownSeconds * 1000;
-            const updatedPlayers = { ...(gameState.players || {}) };
-            Object.entries(updatedPlayers).forEach(([uid, player]) => {
-              if (player.currentAnswer === -1 || !isAnswerCorrect(revealedQuestion, player.currentAnswer) || !player.answerTime) return;
-              const elapsed = Math.max(0, (player.answerTime - startTime) / 1000);
-              const bonus = Math.max(0, Math.round(50 - elapsed * 2.5));
-              updatedPlayers[uid] = { ...player, score: (Number(player.score) || 0) + 100 + bonus };
-            });
-            gameState = { ...gameState, players: updatedPlayers, showAnswer: true, scoresReady: true, activeQuestion: revealedQuestion, lastUpdated: Date.now() };
-            updateMasterUI(); updateGuestUI(); syncTimerBar();
+        Object.entries(gameState.players || {}).forEach(([uid, player]) => {
+          if (
+            !isAnswerCorrect(question, player.currentAnswer) ||
+            !player.answerTime
+          ) {
             return;
           }
+          const elapsed = Math.max(
+            0,
+            (player.answerTime - questionStartTime) / 1000,
+          );
+          const timeBonus = Math.max(0, Math.round(50 - elapsed * 2.5));
+          scoreUpdates[`players.${uid}.score`] =
+            (Number(player.score) || 0) + 100 + timeBonus;
+        });
 
-          const gameRef = getGameRef();
-          // Phase 1: close submissions atomically. Any answer transaction racing this write
-          // will retry and then see showAnswer=true, so late answers cannot enter scoring.
-          await runTransaction(db, async (transaction) => {
-            const snapshot = await transaction.get(gameRef);
-            if (!snapshot.exists()) throw new Error("找不到目前遊戲狀態");
-            const latest = snapshot.data();
-            if (latest.currentStep !== "quiz" || latest.currentQuestionIdx !== questionIdx) throw new Error("題目已切換，請重新同步。");
-            if (latest.showAnswer) return;
-            if (!latest.activeQuestion || latest.activeQuestion.title !== revealedQuestion.title ||
-                JSON.stringify(latest.activeQuestion.options) !== JSON.stringify(revealedQuestion.options)) {
-              throw new Error("雲端題目與 Host 題庫不一致，停止結算。");
-            }
-            transaction.update(gameRef, {
-              showAnswer: true,
-              scoresReady: false,
-              activeQuestion: revealedQuestion,
-              lastUpdated: Date.now(),
-            });
-          });
+        const saved = await updateCloudState({
+          showAnswer: true,
+          activeQuestion: getQuestionForSync(question, true),
+          ...scoreUpdates,
+        });
+        if (!saved) isRevealingAnswer = false;
+      }
 
-          // Phase 2: score the independent player documents and calculate ranks.
-          // The per-player lastScoredQuestionIdx makes retries idempotent.
-          const playersSnapshot = await getDocs(getPlayersCollectionRef());
-          const playerDocs = playersSnapshot.docs;
-          const scoringRows = playerDocs.map((playerDoc) => {
-            const player = playerDoc.data();
-            let roundScore = 0;
-            if (Number(player.answerQuestionIdx) === questionIdx &&
-                Number.isInteger(player.currentAnswer) && player.currentAnswer >= 0 &&
-                isAnswerCorrect(revealedQuestion, player.currentAnswer) && player.answerTime) {
-              const startTime = Number(gameState.timerEndTime) - WEDDING_CONFIG.countdownSeconds * 1000;
-              const elapsed = Math.max(0, (Number(player.answerTime) - startTime) / 1000);
-              const bonus = Math.max(0, Math.round(50 - elapsed * 2.5));
-              roundScore = 100 + bonus;
-            }
-            const alreadyScored = Number(player.lastScoredQuestionIdx) === questionIdx;
-            return {
-              ref: playerDoc.ref,
-              score: alreadyScored ? (Number(player.score) || 0) : (Number(player.score) || 0) + roundScore,
-              roundScore,
-            };
-          });
-          const sortedScores = [...scoringRows].sort((a, b) => b.score - a.score);
-          const totalPlayers = scoringRows.length;
-          scoringRows.forEach((row) => {
-            row.rank = 1 + sortedScores.filter((other) => other.score > row.score).length;
-          });
-
-          for (let offset = 0; offset < scoringRows.length; offset += 400) {
-            const chunk = scoringRows.slice(offset, offset + 400);
-            const batch = writeBatch(db);
-            chunk.forEach((row) => batch.update(row.ref, {
-              score: row.score,
-              lastRoundScore: row.roundScore,
-              lastScoredQuestionIdx: questionIdx,
-              rank: row.rank,
-              totalPlayers,
-            }));
-            if (offset + 400 >= scoringRows.length) {
-              batch.update(gameRef, { scoresReady: true, lastUpdated: Date.now() });
-            }
-            if (chunk.length > 0 || offset + 400 >= scoringRows.length) await batch.commit();
-          }
-          if (scoringRows.length === 0) {
-            await updateDoc(gameRef, { scoresReady: true, lastUpdated: Date.now() });
-          }
-
-        } catch (error) {
-          console.error("公布答案或結算失敗:", error);
-          showCustomAlert(error.message || "公布答案失敗，請確認網路連線後再試一次。", "公布答案失敗");
-        } finally {
-          isRevealingAnswer = false;
+      function setupMockEnvironment() {
+        if (
+          currentRole === "master" &&
+          Object.keys(gameState.players).length === 0
+        ) {
+          gameState.players = {
+            mock_groom: {
+              name: "新郎昶瑋",
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: "mock_groom",
+            },
+            mock_bride: {
+              name: "新娘俞蕙",
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: "mock_bride",
+            },
+            mock_maid: {
+              name: "伴娘小真",
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: "mock_maid",
+            },
+          };
+          updateMasterUI();
         }
       }
 
@@ -2032,50 +1861,35 @@
           revealCurrentAnswer;
 
         document.getElementById("btn-next-question").onclick = async () => {
-          const previousIdx = gameState.currentQuestionIdx;
-          const nextIdx = previousIdx + 1;
-          if (nextIdx >= localQuestions.length) return;
+          const nextIdx = gameState.currentQuestionIdx + 1;
+          if (nextIdx < localQuestions.length) {
+            const endTime = Date.now() + WEDDING_CONFIG.countdownSeconds * 1000;
+            isRevealingAnswer = false;
 
-          const endTime = Date.now() + WEDDING_CONFIG.countdownSeconds * 1000;
-          isRevealingAnswer = false;
-          try {
-            if (isFirebaseConnected && db) {
-              const gameRef = doc(
-                db, "artifacts", appId, "public", "data", "game_state", "current",
+            // 切換新題目時，將所有人答題紀錄一併原子性重置，讓各手機自動亮起按鈕！
+            const resetPlayers = {};
+            Object.keys(gameState.players || {}).forEach((uid) => {
+              resetPlayers[uid] = {
+                ...gameState.players[uid],
+                currentAnswer: -1,
+                answerTime: null,
+              };
+            });
+
+            const saved = await updateCloudState({
+              currentStep: "quiz",
+              currentQuestionIdx: nextIdx,
+              activeQuestion: getQuestionForSync(localQuestions[nextIdx]),
+              showAnswer: false,
+              timerEndTime: endTime,
+              players: resetPlayers,
+            });
+            if (!saved) {
+              showCustomAlert(
+                "下一題無法同步到雲端，客人手機不會收到新題目。請確認主控網路連線後再試一次。",
+                "⚠️ 題目同步失敗",
               );
-              await runTransaction(db, async (transaction) => {
-                const snapshot = await transaction.get(gameRef);
-                if (!snapshot.exists()) throw new Error("找不到目前遊戲狀態");
-                const latest = snapshot.data();
-                if (latest.currentStep !== "quiz" || !latest.showAnswer || latest.scoresReady === false || latest.currentQuestionIdx !== previousIdx)
-                  throw new Error("目前題目尚未完成結算，或題目狀態已改變。");
-                transaction.update(gameRef, {
-                  currentStep: "quiz",
-                  currentQuestionIdx: nextIdx,
-                  activeQuestion: getQuestionForSync(localQuestions[nextIdx]),
-                  showAnswer: false,
-                  scoresReady: false,
-                  timerEndTime: endTime,
-                  lastUpdated: Date.now(),
-                });
-              });
-            } else {
-              const saved = await updateCloudState({
-                currentStep: "quiz",
-                currentQuestionIdx: nextIdx,
-                activeQuestion: getQuestionForSync(localQuestions[nextIdx]),
-                showAnswer: false,
-                scoresReady: false,
-                timerEndTime: endTime,
-              });
-              if (!saved) throw new Error("下一題無法更新本機遊戲狀態");
             }
-          } catch (error) {
-            console.error("切換下一題失敗:", error);
-            showCustomAlert(
-              error.message || "下一題無法同步，請確認主控網路連線後再試一次。",
-              "⚠️ 題目同步失敗",
-            );
           }
         };
 
@@ -2175,14 +1989,7 @@
 
       function renderQuizPage() {
         if (localQuestions.length === 0) return;
-        const currentQ =
-          gameState.activeQuestion ||
-          localQuestions[gameState.currentQuestionIdx];
-        if (!currentQ || !Array.isArray(currentQ.options)) {
-          document.getElementById("quiz-question-title").textContent =
-            "題目同步中，請稍候…";
-          return;
-        }
+        const currentQ = localQuestions[gameState.currentQuestionIdx];
 
         document.getElementById("quiz-question-index").textContent =
           `Q${gameState.currentQuestionIdx + 1}`;
@@ -2284,25 +2091,17 @@
                 "relative isolate overflow-hidden min-h-[104px] p-5 bg-gray-50 border border-gray-200 rounded-2xl flex items-center gap-4 transition-all duration-300";
             }
           }
+          btnShowAnswer.classList.add("hidden");
           explanationBox.classList.remove("hidden");
-          document.getElementById("explanation-text").textContent = currentQ.explanation;
+          document.getElementById("explanation-text").textContent =
+            currentQ.explanation;
 
-          if (gameState.scoresReady === false) {
-            // If Host reloads or a batch fails midway, allow an idempotent score retry.
-            btnShowAnswer.classList.remove("hidden");
-            btnShowAnswer.textContent = "重試分數結算";
+          if (gameState.currentQuestionIdx === localQuestions.length - 1) {
             btnNext.classList.add("hidden");
-            btnRank.classList.add("hidden");
+            btnRank.classList.remove("hidden");
           } else {
-            btnShowAnswer.classList.add("hidden");
-            btnShowAnswer.textContent = "公布答案";
-            if (gameState.currentQuestionIdx === localQuestions.length - 1) {
-              btnNext.classList.add("hidden");
-              btnRank.classList.remove("hidden");
-            } else {
-              btnNext.classList.remove("hidden");
-              btnRank.classList.add("hidden");
-            }
+            btnNext.classList.remove("hidden");
+            btnRank.classList.add("hidden");
           }
         } else {
           btnShowAnswer.classList.remove("hidden");
@@ -2491,45 +2290,62 @@
 
           const myUid = currentUser ? currentUser.uid : "local_" + Date.now();
 
-          // Each guest writes only their own player document; game_state is read-only for guests.
+          // 去中心化寫入 Uid Map：免去重複覆蓋的痛苦
           if (isFirebaseConnected && db) {
+            const gameRef = doc(
+              db,
+              "artifacts",
+              appId,
+              "public",
+              "data",
+              "game_state",
+              "current",
+            );
             try {
-              const playerRef = doc(getPlayersCollectionRef(), myUid);
               await runTransaction(db, async (transaction) => {
-                const existing = await transaction.get(playerRef);
-                if (existing.exists()) {
-                  myGuestName = existing.data().name || nameInput;
-                  return;
-                }
-                myGuestName = createUniqueGuestName(nameInput, gameState.players || {}, myUid);
-                transaction.set(playerRef, {
+                const snapshot = await transaction.get(gameRef);
+                const latestGameState = snapshot.exists()
+                  ? snapshot.data()
+                  : gameState;
+                myGuestName = createUniqueGuestName(
+                  nameInput,
+                  latestGameState.players || {},
+                  myUid,
+                );
+                const updatePayload = {};
+                updatePayload[`players.${myUid}`] = {
                   name: myGuestName,
                   score: 0,
                   currentAnswer: -1,
                   answerTime: null,
-                  answerQuestionIdx: -1,
-                  lastRoundScore: 0,
-                  lastScoredQuestionIdx: -1,
-                  rank: 0,
-                  totalPlayers: 0,
                   uid: myUid,
-                  joinedAt: Date.now(),
-                });
+                };
+                transaction.update(gameRef, updatePayload);
               });
-              document.getElementById("guest-my-name").textContent = myGuestName;
+              document.getElementById("guest-my-name").textContent =
+                myGuestName;
             } catch (error) {
               console.error("賓客加入失敗:", error);
               myGuestName = "";
               document.getElementById("guest-my-name").textContent = "尚未登入";
-              showCustomAlert("目前連線較忙，尚未成功加入。請稍候片刻後再試一次。");
+              showCustomAlert(
+                "目前連線較忙，尚未成功加入。請稍候片刻後再試一次。",
+              );
               return;
             }
           } else {
-            myGuestName = createUniqueGuestName(nameInput, gameState.players || {}, myUid);
+            myGuestName = createUniqueGuestName(
+              nameInput,
+              gameState.players || {},
+              myUid,
+            );
             document.getElementById("guest-my-name").textContent = myGuestName;
             gameState.players[myUid] = {
-              name: myGuestName, score: 0, currentAnswer: -1, answerTime: null,
-              answerQuestionIdx: -1, lastScoredQuestionIdx: -1, rank: 0, totalPlayers: 0, uid: myUid,
+              name: myGuestName,
+              score: 0,
+              currentAnswer: -1,
+              answerTime: null,
+              uid: myUid,
             };
             updateGuestUI();
           }
@@ -2539,74 +2355,45 @@
         };
       }
 
-      let isSubmittingAnswer = false;
       window.submitAnswer = async function (optionIndex) {
-        if (
-          myCurrentAnswer !== -1 ||
-          isSubmittingAnswer ||
-          !Number.isInteger(optionIndex) ||
-          optionIndex < 0 ||
-          optionIndex > 3
-        ) return;
+        if (myCurrentAnswer !== -1) return;
 
+        myCurrentAnswer = optionIndex;
         const myUid = currentUser ? currentUser.uid : "local_test";
-        const submittedQuestionIdx = gameState.currentQuestionIdx;
-        isSubmittingAnswer = true;
-        [0, 1, 2, 3].forEach((index) => {
-          const button = document.getElementById(`guest-btn-${index}`);
-          if (button) button.disabled = true;
-        });
 
-        try {
-          if (isFirebaseConnected && db) {
-            const gameRef = getGameRef();
-            const playerRef = doc(getPlayersCollectionRef(), myUid);
-            await runTransaction(db, async (transaction) => {
-              const gameSnapshot = await transaction.get(gameRef);
-              const playerSnapshot = await transaction.get(playerRef);
-              if (!gameSnapshot.exists()) throw new Error("找不到遊戲狀態");
-              if (!playerSnapshot.exists()) throw new Error("找不到您的玩家資料，請重新加入遊戲。");
-              const latest = gameSnapshot.data();
-              const player = playerSnapshot.data();
-              if (latest.currentStep !== "quiz" || latest.showAnswer || latest.currentQuestionIdx !== submittedQuestionIdx)
-                throw new Error("題目已切換或已公布答案，請以目前畫面為準。");
-              if (Number(player.answerQuestionIdx) === submittedQuestionIdx && Number(player.currentAnswer) >= 0)
-                throw new Error("本題答案已經送出，不能重複作答。");
-              transaction.update(playerRef, {
-                currentAnswer: optionIndex,
-                answerTime: Date.now(),
-                answerQuestionIdx: submittedQuestionIdx,
-              });
-            });
-          } else {
-            if (
-              gameState.currentStep !== "quiz" ||
-              gameState.showAnswer ||
-              gameState.currentQuestionIdx !== submittedQuestionIdx ||
-              !gameState.players?.[myUid]
-            ) throw new Error("題目已切換，請以目前畫面為準。");
+        if (isFirebaseConnected && db) {
+          const gameRef = doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "game_state",
+            "current",
+          );
+          const updatePayload = {};
+          updatePayload[`players.${myUid}.currentAnswer`] = optionIndex;
+          updatePayload[`players.${myUid}.answerTime`] = Date.now();
+          try {
+            await updateDoc(gameRef, updatePayload);
+          } catch (error) {
+            console.error("答案送出失敗:", error);
+            myCurrentAnswer = -1;
+            await updateGuestUI();
+            if (!gameState.showAnswer) {
+              showCustomAlert("答案沒有成功送出，請確認網路後再選一次。");
+            }
+            return;
+          }
+        } else {
+          if (gameState.players[myUid]) {
             gameState.players[myUid].currentAnswer = optionIndex;
             gameState.players[myUid].answerTime = Date.now();
           }
-
-          myCurrentAnswer = optionIndex;
-          await updateGuestUI();
-        } catch (error) {
-          console.error("答案送出失敗:", error);
-          showCustomAlert(
-            error.message || "答案沒有成功送出，請確認網路後再試一次。",
-            "答案送出失敗",
-          );
-          await updateGuestUI();
-        } finally {
-          isSubmittingAnswer = false;
-          if (myCurrentAnswer === -1 && gameState.currentStep === "quiz" && !gameState.showAnswer) {
-            [0, 1, 2, 3].forEach((index) => {
-              const button = document.getElementById(`guest-btn-${index}`);
-              if (button) button.disabled = false;
-            });
-          }
+          updateGuestUI();
         }
+
+        await updateGuestUI();
       };
 
       const guestOptionsContainer = document.getElementById(
@@ -2652,7 +2439,6 @@
         // 如果主控端重置了遊戲（清空了所有人），本地端同步清空返回登入
         if (
           myGuestName &&
-          hasSeenMyPlayerDoc &&
           gameState.currentStep === "lobby" &&
           (!gameState.players || !gameState.players[myUid])
         ) {
@@ -2688,14 +2474,8 @@
             guestOptionsContainer.classList.add("guest-options-reset");
           }
           // 本地與雲端重置同步確認
-          if (
-            myInfo &&
-            Number.isInteger(myInfo.currentAnswer) &&
-            myInfo.currentAnswer >= 0
-          ) {
-            // Only promote a confirmed cloud answer locally. An old -1 snapshot
-            // must not erase a choice while the write acknowledgement is in flight.
-            myCurrentAnswer = myInfo.currentAnswer;
+          if (myInfo && myInfo.currentAnswer === -1) {
+            myCurrentAnswer = -1;
           }
         }
 
@@ -2748,24 +2528,40 @@
               feedbackSec.classList.remove("hidden");
             }
           } else {
-            if (gameState.scoresReady === false) {
-              quizSec.classList.add("hidden");
-              feedbackSec.classList.add("hidden");
-              resultSec.classList.remove("hidden");
-              document.getElementById("result-status-title").textContent = "答案已公布，正在結算分數…";
-              document.getElementById("result-status-score").textContent = "計算中…";
-              document.getElementById("guest-current-rank").textContent = "排名更新中…";
-              return;
-            }
-            // 分數由 Host 統一結算並寫回玩家文件，Client 不自行加分。
+            // 大螢幕揭曉答案階段 (各賓客手機個別計算，自行向自己的 Uid 格子原子更新，不干擾他人)
             quizSec.classList.add("hidden");
             feedbackSec.classList.add("hidden");
             resultSec.classList.remove("hidden");
 
             const isCorrect = isAnswerCorrect(currentQ, myCurrentAnswer);
 
-            lastRoundScore = Number(myInfo?.lastRoundScore) || 0;
-            lastScoredQuestionIdx = gameState.currentQuestionIdx;
+            // 確保每題在揭曉時，單台手機僅做一次加分寫入，杜絕網絡延遲重複加分
+            if (
+              isCorrect &&
+              lastScoredQuestionIdx < gameState.currentQuestionIdx
+            ) {
+              lastScoredQuestionIdx = gameState.currentQuestionIdx;
+
+              // The host commits all players' scores atomically with the reveal.
+              let timeBonus = 0;
+              if (myInfo && myInfo.answerTime) {
+                const elapsed = Math.max(
+                  0,
+                  (myInfo.answerTime -
+                    (gameState.timerEndTime -
+                      WEDDING_CONFIG.countdownSeconds * 1000)) /
+                    1000,
+                );
+                timeBonus = Math.max(0, Math.round(50 - elapsed * 2.5));
+              }
+              lastRoundScore = 100 + timeBonus;
+            } else if (
+              !isCorrect &&
+              lastScoredQuestionIdx < gameState.currentQuestionIdx
+            ) {
+              lastScoredQuestionIdx = gameState.currentQuestionIdx;
+              lastRoundScore = 0;
+            }
 
             const optNames = ["A", "B", "C", "D"];
             const resultIcon = document.getElementById("result-status-icon");
@@ -2790,11 +2586,33 @@
             document.getElementById("guest-total-score").textContent =
               `累積 ${myScore} pt`;
 
-            const currentRank = Number(myInfo?.rank) || 0;
-            const totalPlayers = Number(myInfo?.totalPlayers) || 0;
+            const standings = Object.entries(gameState.players || {})
+              .map(([uid, player]) => [
+                uid,
+                uid === myUid
+                  ? {
+                      ...player,
+                      score: Math.max(Number(player.score) || 0, myScore),
+                    }
+                  : player,
+              ])
+              .sort(
+                ([, playerA], [, playerB]) =>
+                  (Number(playerB.score) || 0) - (Number(playerA.score) || 0),
+              );
+            const currentPlayerScore = Math.max(
+              Number(gameState.players[myUid]?.score) || 0,
+              myScore,
+            );
+            const currentRank =
+              1 +
+              standings.filter(
+                ([, player]) =>
+                  (Number(player.score) || 0) > currentPlayerScore,
+              ).length;
             document.getElementById("guest-current-rank").textContent =
               currentRank > 0
-                ? `目前排名第 ${currentRank} 名 / 共 ${totalPlayers} 位`
+                ? `目前排名第 ${currentRank} 名 / 共 ${standings.length} 位`
                 : "排名同步中…";
             const correctAnswers = Array.isArray(currentQ.answers)
               ? currentQ.answers
